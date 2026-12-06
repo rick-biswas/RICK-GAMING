@@ -1722,8 +1722,8 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     function b(id){return{id:id,b:1,name:RG.builtins[id].name}}
     return{sections:[
       {id:'s1',title:'FREE FIRE TOPUP',cards:['ff-likes','uid-topup','weekly-monthly','weekly-lite','level-up-pass','indonesia-server'].map(b)},
-      {id:'s2',title:'SPECIAL OFFERS & TOPUP',cards:[b('uid-checker')].concat(RG.seedList())}
-    ],seed5:1};
+      {id:'s2',title:'SPECIAL OFFERS & TOPUP',cards:[b('uid-checker')]}
+    ]};
   };
   RG.placeholder=function(n){
     var t=(String(n||'?').trim().charAt(0)||'?').toUpperCase().replace(/[<>&"']/g,'?');
@@ -1731,30 +1731,13 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
   };
   RG.findCard=function(id){
-    var h=RG.cfg&&RG.cfg.home; if(!h||!Array.isArray(h.sections)||!h.sections.length){h=RG.defaultHome();if(RG.cfg)RG.cfg.home=h} RG.fixTitles(h);
+    var h=RG.cfg&&RG.cfg.home; if(!h||!Array.isArray(h.sections))return null;
     for(var a=0;a<h.sections.length;a++){var cs=h.sections[a].cards||[];for(var i=0;i<cs.length;i++)if(cs[i]&&cs[i].id===id&&!cs[i].b)return cs[i]}
     return null;
   };
-  RG.seedList=function(){
-    function c(id,name,tag,pk){return{id:id,name:name,img:'',tag:tag,fields:[{l:'Your Player ID',t:'number',r:1}],rules:'',packages:pk.map(function(x){return{d:x[0],p:x[1]}})}}
-    return[
-      c('seed1','Diamond Topup','২ সেকেন্ডে টপআপ',[['25 Diamond',22],['50 Diamond',38],['115 Diamond',80],['240 Diamond',160],['610 Diamond',400],['1240 Diamond',800]]),
-      c('seed2','Booyah Pass','২ সেকেন্ডে টপআপ',[['Booyah Pass',150],['Booyah Pass Premium',400]]),
-      c('seed3','Membership','২ সেকেন্ডে টপআপ',[['Weekly Membership',160],['Monthly Membership',800]]),
-      c('seed4','Gift Card','২ সেকেন্ডে ডেলিভারি',[['Google Play ৳100',110],['Google Play ৳200',215],['Google Play ৳500',530]]),
-      c('seed5','Special Offer','লিমিটেড অফার',[['Offer 1',50],['Offer 2',100],['Offer 3',200]])
-    ];
-  };
-  RG.fixTitles=function(h){if(!h||!Array.isArray(h.sections))return;
-    h.sections.forEach(function(s){if(s&&String(s.title||'').trim().toUpperCase()==='UID CHECKER')s.title='SPECIAL OFFERS & TOPUP'});
-    /* একবারই ৫টা নতুন কার্ড SPECIAL OFFERS সেকশনে বসবে (পরে অ্যাডমিন থেকে মুছলে আর ফিরবে না) */
-    if(!h.seed5){h.seed5=1;
-      var t=null;h.sections.forEach(function(s){if(s&&String(s.title||'').trim().toUpperCase()==='SPECIAL OFFERS & TOPUP')t=s});
-      if(t){t.cards=Array.isArray(t.cards)?t.cards:[];var have={};t.cards.forEach(function(x){if(x)have[x.id]=1});
-        RG.seedList().forEach(function(x){if(!have[x.id])t.cards.push(x)})}}
-  };
+  RG.fixTitles=function(h){if(h&&Array.isArray(h.sections))h.sections.forEach(function(s){if(s&&String(s.title||'').trim().toUpperCase()==='UID CHECKER')s.title='SPECIAL OFFERS & TOPUP'})};
   RG.applyCards=function(c){
-    var cc=(c||RG.cfg); if(cc&&(!cc.home||!Array.isArray(cc.home.sections)||!cc.home.sections.length))cc.home=RG.defaultHome(); var h=cc.home, root=document.getElementById('homeCards');RG.fixTitles(h);
+    var h=(c||RG.cfg).home, root=document.getElementById('homeCards');RG.fixTitles(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
     var im=(c||RG.cfg).images||{};
     var sig=JSON.stringify(h);
