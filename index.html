@@ -876,6 +876,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     <a class="card" href="#indonesia-server" data-open="indonesia-server"><div class="thumb ph"><img src="INDONESIA SERVER.jpg" alt="Indonesia Server" decoding="async"></div><p>Indonesia Server</p></a>
   </div>
 
+  <div class="sec"><h2><em>SPECIAL OFFERS &amp; TOPUP</em></h2></div>
   <div class="grid">
     <a class="card" href="#uid-checker" data-open="uid-checker"><div class="thumb ph"><img src="uid checker.jpg" alt="UID Checker" decoding="async"></div><p>UID Checker</p></a>
   </div>
@@ -1735,7 +1736,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   ];
   RG.seedGameCards=function(h){
     if(!h||!Array.isArray(h.sections)||!h.sections.length)return false;
-    var target=h.sections.find(function(sec){return sec&&sec.id==='s2'})||h.sections[h.sections.length-1],added=false;
+    var target=h.sections[h.sections.length-1],added=false;
     RG.extraGameCards.forEach(function(src){
       var exists=false;
       h.sections.forEach(function(sec){(sec.cards||[]).forEach(function(c){if(c&&c.id===src.id)exists=true})});
@@ -1745,12 +1746,9 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   };
   RG.defaultHome=function(){
     function b(id){return{id:id,b:1,name:RG.builtins[id].name}}
-    var gameCards=RG.extraGameCards.filter(function(c){return !String(c.id).startsWith('custom-')});
-    var artCards=RG.extraGameCards.filter(function(c){return String(c.id).startsWith('custom-')});
     return{sections:[
       {id:'s1',title:'FREE FIRE TOPUP',cards:['ff-likes','uid-topup','weekly-monthly','weekly-lite','level-up-pass','indonesia-server'].map(b)},
-      {id:'s2',title:'',cards:[b('uid-checker')].concat(gameCards.map(function(c){return JSON.parse(JSON.stringify(c))}))},
-      {id:'s3',title:'SPECIAL OFFERS & TOPUP',cards:artCards.map(function(c){return JSON.parse(JSON.stringify(c))})}
+      {id:'s2',title:'SPECIAL OFFERS & TOPUP',cards:[b('uid-checker')].concat(RG.extraGameCards.map(function(c){return JSON.parse(JSON.stringify(c))}))}
     ]};
   };
   RG.placeholder=function(n){
@@ -1763,29 +1761,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     for(var a=0;a<h.sections.length;a++){var cs=h.sections[a].cards||[];for(var i=0;i<cs.length;i++)if(cs[i]&&cs[i].id===id&&!cs[i].b)return cs[i]}
     return null;
   };
-  RG.fixTitles=function(h){
-    if(!h||!Array.isArray(h.sections))return;
-    var art=h.sections.find(function(sec){return sec&&sec.id==='s3'});
-    if(!art)art={id:'s3',title:'SPECIAL OFFERS & TOPUP',cards:[]};
-    art.title='SPECIAL OFFERS & TOPUP';art.cards=Array.isArray(art.cards)?art.cards:[];
-    h.sections.forEach(function(sec){
-      if(!sec||sec===art||!Array.isArray(sec.cards))return;
-      var keep=[];
-      sec.cards.forEach(function(card){
-        if(card&&String(card.id||'').startsWith('custom-')){
-          if(!art.cards.some(function(x){return x&&x.id===card.id}))art.cards.push(card);
-        }else keep.push(card);
-      });
-      sec.cards=keep;
-      if(sec.id!=='s1')sec.title='';
-    });
-    /* গেম টপআপ কার্ডের পরেই, আর্ট/পোর্ট্রেট কার্ডের আগে হেডিং দেখান */
-    h.sections=h.sections.filter(function(sec){return sec!==art});
-    var gameIndex=h.sections.findIndex(function(sec){return sec&&sec.id==='s2'});
-    if(gameIndex>=0)h.sections.splice(gameIndex+1,0,art);
-    else h.sections.push(art);
-    art.title='SPECIAL OFFERS & TOPUP';
-  };
+  RG.fixTitles=function(h){if(h&&Array.isArray(h.sections))h.sections.forEach(function(s){if(s&&String(s.title||'').trim().toUpperCase()==='UID CHECKER')s.title='SPECIAL OFFERS & TOPUP'})};
   RG.applyCards=function(c){
     var h=(c||RG.cfg).home, root=document.getElementById('homeCards');RG.fixTitles(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
@@ -3569,10 +3545,9 @@ setInterval(fetchFreshAccountConfig, 15000);
 .ad-img img{width:96px;height:64px;object-fit:cover;border-radius:12px;background:#eef2f8;border:1px solid #e1e8f5;flex:none}
 textarea.ad-search{resize:vertical}
 .ad-live{background:#e8f7ee;color:#087443;border-radius:12px;padding:9px 13px;font-size:12.5px;font-weight:750;margin-bottom:12px}
-.ad-sech{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px 40px;gap:6px;margin-bottom:10px;align-items:center}
-.ad-sech .ad-search{font-weight:800;font-size:15px;line-height:1.25;color:#2563eb;padding:12px 9px;min-width:0;white-space:nowrap;letter-spacing:-.25px}
-.ad-sech .ad-btn{padding:9px 0;text-align:center;min-width:0}
-@media(max-width:380px){.ad-sech{grid-template-columns:minmax(0,1fr) 34px 34px 34px;gap:4px}.ad-sech .ad-search{font-size:13px;padding:11px 6px}.ad-sech .ad-btn{font-size:14px}}
+.ad-sech{display:grid;grid-template-columns:1fr 40px 40px 40px;gap:6px;margin-bottom:10px}
+.ad-sech .ad-search{font-weight:800}
+.ad-sech .ad-btn{padding:9px 0;text-align:center}
 .ad-crd{border:1px solid #e1e8f5;border-radius:14px;padding:10px;margin-bottom:8px;background:#fafcff}
 .ad-crd.off{opacity:.65}
 .ad-cr{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center}
