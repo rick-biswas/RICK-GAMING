@@ -876,7 +876,6 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     <a class="card" href="#indonesia-server" data-open="indonesia-server"><div class="thumb ph"><img src="INDONESIA SERVER.jpg" alt="Indonesia Server" decoding="async"></div><p>Indonesia Server</p></a>
   </div>
 
-  <div class="sec"><h2><em>SPECIAL OFFERS &amp; TOPUP</em></h2></div>
   <div class="grid">
     <a class="card" href="#uid-checker" data-open="uid-checker"><div class="thumb ph"><img src="uid checker.jpg" alt="UID Checker" decoding="async"></div><p>UID Checker</p></a>
   </div>
@@ -1750,7 +1749,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     var artCards=RG.extraGameCards.filter(function(c){return String(c.id).startsWith('custom-')});
     return{sections:[
       {id:'s1',title:'FREE FIRE TOPUP',cards:['ff-likes','uid-topup','weekly-monthly','weekly-lite','level-up-pass','indonesia-server'].map(b)},
-      {id:'s2',title:'SPECIAL OFFERS & TOPUP',cards:[b('uid-checker')].concat(gameCards.map(function(c){return JSON.parse(JSON.stringify(c))}))},
+      {id:'s2',title:'',cards:[b('uid-checker')].concat(gameCards.map(function(c){return JSON.parse(JSON.stringify(c))}))},
       {id:'s3',title:'SPECIAL OFFERS & TOPUP',cards:artCards.map(function(c){return JSON.parse(JSON.stringify(c))})}
     ]};
   };
@@ -1766,9 +1765,8 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   };
   RG.fixTitles=function(h){
     if(!h||!Array.isArray(h.sections))return;
-    h.sections.forEach(function(sec){if(sec&&String(sec.title||'').trim().toUpperCase()==='UID CHECKER')sec.title='SPECIAL OFFERS & TOPUP'});
     var art=h.sections.find(function(sec){return sec&&sec.id==='s3'});
-    if(!art){art={id:'s3',title:'SPECIAL OFFERS & TOPUP',cards:[]};h.sections.push(art)}
+    if(!art)art={id:'s3',title:'SPECIAL OFFERS & TOPUP',cards:[]};
     art.title='SPECIAL OFFERS & TOPUP';art.cards=Array.isArray(art.cards)?art.cards:[];
     h.sections.forEach(function(sec){
       if(!sec||sec===art||!Array.isArray(sec.cards))return;
@@ -1779,7 +1777,14 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
         }else keep.push(card);
       });
       sec.cards=keep;
+      if(sec.id!=='s1')sec.title='';
     });
+    /* গেম টপআপ কার্ডের পরেই, আর্ট/পোর্ট্রেট কার্ডের আগে হেডিং দেখান */
+    h.sections=h.sections.filter(function(sec){return sec!==art});
+    var gameIndex=h.sections.findIndex(function(sec){return sec&&sec.id==='s2'});
+    if(gameIndex>=0)h.sections.splice(gameIndex+1,0,art);
+    else h.sections.push(art);
+    art.title='SPECIAL OFFERS & TOPUP';
   };
   RG.applyCards=function(c){
     var h=(c||RG.cfg).home, root=document.getElementById('homeCards');RG.fixTitles(h);
