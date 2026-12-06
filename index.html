@@ -1650,13 +1650,16 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   RG.encCfg=function(c){var o=JSON.parse(JSON.stringify(c));if(o.images){var n={};Object.keys(o.images).forEach(function(k){n[k.replace(/\./g,'%2E')]=o.images[k]});o.images=n}return o};
   RG.decCfg=function(c){if(c&&c.images){var n={};Object.keys(c.images).forEach(function(k){n[k.replace(/%2E/g,'.')]=c.images[k]});c.images=n}return c};
   RG.fb=function(method,path,body){
-    var o={method:method,cache:'no-store'},ctrl=null,timer=null;
+    var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort()},15000):null;
+    var o={method:method,cache:'no-store'};
+    if(ctrl)o.signal=ctrl.signal;
     if(body!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(body)}
-    if(typeof AbortController!=='undefined'){ctrl=new AbortController();o.signal=ctrl.signal;timer=setTimeout(function(){ctrl.abort()},15000)}
     return fetch(DB+'/'+path+'.json',o).then(function(r){
       if(!r.ok){var e=new Error(String(r.status));e.status=r.status;throw e}
       return r.json();
-    }).finally(function(){if(timer)clearTimeout(timer)});
+    }).catch(function(e){if(e&&e.name==='AbortError')throw new Error('timeout');throw e})
+      .finally(function(){if(timer)clearTimeout(timer)});
   };
 
   RG.applyImages=function(c){
@@ -1758,7 +1761,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     var cc=(c||RG.cfg); if(cc&&(!cc.home||!Array.isArray(cc.home.sections)||!cc.home.sections.length))cc.home=RG.defaultHome(); var h=cc.home, root=document.getElementById('homeCards');RG.fixTitles(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
     var im=(c||RG.cfg).images||{};
-    var sig=JSON.stringify({home:h,images:im});
+    var sig=JSON.stringify(h)+'|IMG:'+JSON.stringify(im);
     /* বিল্ট-ইন কার্ডের নাম প্রোডাক্ট পেজের টাইটেলেও বসবে */
     h.sections.forEach(function(s){(s.cards||[]).forEach(function(cd){
       var bi=cd&&cd.b&&RG.builtins[cd.id]; if(!bi||!cd.name)return;
@@ -1778,8 +1781,8 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
           var a=document.createElement('a');a.className='card';a.href='#'+key;a.setAttribute('data-open',key);
           var th=document.createElement('div');th.className='thumb ph';
           var img=document.createElement('img');img.alt=name;img.decoding='async';img.loading='lazy';
-          img.onerror=function(){this.onerror=null;this.src=RG.placeholder(name)};
           if(bi){img.setAttribute('data-o',bi.img);img.src=im[bi.img]||bi.img}else{img.src=cd.img||RG.placeholder(name)}
+          img.onerror=function(){if(this.getAttribute('data-fallback-done'))return;this.setAttribute('data-fallback-done','1');this.onerror=null;this.src=RG.placeholder(name)};
           th.appendChild(img);a.appendChild(th);
           var p=document.createElement('p');p.textContent=name;a.appendChild(p);
           g.appendChild(a);
@@ -1807,7 +1810,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
         if(!c||typeof c!=='object')return;RG.decCfg(c);
         try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}
         RG.cfg=c;
-        RG.applyAll(c,false);
+        RG._hsig=null;RG.applyAll(c,false);
       });
     }).catch(function(){}).then(function(){RG._pulling=false;if(RG._again){RG._again=0;RG.pull()}});
   };
@@ -1991,7 +1994,7 @@ window.addEventListener('load', function(){
 });
 
 // Render-এ ডিপ্লয় হওয়ার সাথে সাথে যাতে ভিজিটরদের পেজ রিফ্রেশ না করলেও আপডেট হয়ে যায় (প্রতি ১৫ সেকেন্ডে চেক করবে)
-setInterval(fetchFreshAccountConfig, 5000);
+setInterval(fetchFreshAccountConfig, 15000);
 
 // ==========================================
 // ==========================================
@@ -3638,39 +3641,28 @@ select.ad-search{appearance:auto}
       /* সাইটের ক্যাশ করা কপি আপ-টু-ডেট হলে বড় কনফিগ আবার নামানোর দরকার নেই */
       if(!force&&v!=null&&loc.v===v&&loc.v!==undefined){done(JSON.parse(JSON.stringify(loc)));return}
       return RG.fb('GET','site/cfg').then(function(c){done(RG.decCfg(c||{}))});
-    }).catch(function(e){
-      S.cfgBusy=false;S.err=e;
-      /* নেটওয়ার্ক ধীর/বন্ধ হলেও ক্যাশ বা ডিফল্ট ডেটা দিয়ে অ্যাডমিন প্যানেল খুলবে */
-      done(RG.cfg&&typeof RG.cfg==='object'?JSON.parse(JSON.stringify(RG.cfg)):{});bgRender();
-    });
+    }).catch(function(e){S.cfgBusy=false;S.err=e;bgRender()});
   }
-  var cfgSaveQueue=Promise.resolve();
+  var cfgSaveQueue=Promise.resolve(),cfgSaving=false;
   function saveCfg(msg){
-    var snapshot;
-    try{snapshot=JSON.parse(JSON.stringify(S.cfg||{}))}catch(e){toast('ডেটা প্রস্তুত করা যায়নি');return Promise.resolve(false)}
-    snapshot.v=Date.now();S.cfg.v=snapshot.v;
-    var job=cfgSaveQueue.catch(function(){}).then(function(){
+    var snapshot=JSON.parse(JSON.stringify(S.cfg||{}));
+    var run=function(){
+      cfgSaving=true;S.cfgBusy=true;
+      snapshot.v=Date.now();
       return RG.fb('PATCH','site',{cfg:RG.encCfg(snapshot),v:snapshot.v}).then(function(){
-        return Promise.all([RG.fb('GET','site/v'),RG.fb('GET','site/cfg')]).then(function(check){
-          var saved=RG.decCfg(check[1]||{});
-          if(Number(check[0])!==Number(snapshot.v)||Number(saved.v)!==Number(snapshot.v)){
-            var e=new Error('verify');e.verify=true;throw e;
-          }
-          if(S.cfg&&S.cfg.v===snapshot.v){
-            S.cfg=saved;
-            try{localStorage.setItem(RG.key,JSON.stringify(saved))}catch(e){}
-            RG.cfg=saved;RG.applyAll(saved,false);
-          }
-          S.err=null;toast(msg||'সেভ হয়েছে ✓');return true;
-        });
-      });
-    }).catch(function(e){
-      if(e&&e.verify)toast('ডাটাবেসে সেভ যাচাই করা যায়নি — রিফ্রেশ করে আবার দেখুন');
-      else toast(errMsg(e));
-      return false;
-    });
-    cfgSaveQueue=job.then(function(){},function(){});
-    return job;
+        return Promise.all([RG.fb('GET','site/v'),RG.fb('GET','site/cfg')]);
+      }).then(function(check){
+        if(check[0]!==snapshot.v||!check[1])throw new Error('verify');
+        var verified=RG.decCfg(check[1]);
+        if(JSON.stringify(verified.home||null)!==JSON.stringify(snapshot.home||null))throw new Error('verify');
+        S.cfg=verified;S.cfg.v=check[0];
+        try{localStorage.setItem(RG.key,JSON.stringify(S.cfg))}catch(e){}
+        RG.cfg=S.cfg;RG._hsig=null;RG.applyAll(S.cfg,false);S.err=null;
+        toast(msg||'সেভ হয়েছে ✓');return true;
+      }).catch(function(e){toast(e&&e.message==='verify'?'সার্ভারে সেভ যাচাই করা যায়নি — আবার চেষ্টা করুন':errMsg(e));return false})
+      .finally(function(){cfgSaving=false;S.cfgBusy=false});
+    };
+    var task=cfgSaveQueue.then(run,run);cfgSaveQueue=task.then(function(){},function(){});return task;
   }
 
   /* ---------- login ---------- */
@@ -3926,13 +3918,7 @@ select.ad-search{appearance:auto}
         if(url)S.cfg.images[o]=url;else delete S.cfg.images[o];
         S.dirty=true;return saveCfg(url?'ছবি বদলে গেছে ✓':'ছবি রিসেট হয়েছে').then(render);
       }
-      c.img=url;
-      S.cfg.home=JSON.parse(JSON.stringify(H));
-      S.dirty=true;
-      return saveCfg(url?'কার্ডের ছবি সেভ হয়েছে — সাইটে লাইভ ✓':'কার্ডের ছবি রিসেট হয়েছে ✓').then(function(ok){
-        if(ok){S.homeDirty=false;S.home=JSON.parse(JSON.stringify(S.cfg.home||H));}
-        render();
-      });
+      c.img=url;dirty();render();toast(url?'ছবি বসেছে — "সেভ করুন" চাপুন':'ছবি রিসেট — "সেভ করুন" চাপুন');
     }
     $('#adCardFile').onchange=function(e){
       var f=e.target.files[0];if(!f||!pendingCard)return;var l=loc(pendingCard);if(!l)return;toast('আপলোড হচ্ছে…');
@@ -4004,12 +3990,17 @@ select.ad-search{appearance:auto}
       }).join(''):'<div class="ad-empty">কোনো ইউজার নেই</div>');
   }
   function mAct(a,id){
+    S.moneyBusy=S.moneyBusy||{};if(S.moneyBusy[id])return;
     var r=(S.money||[]).find(function(x){return x.id===id});if(!r)return;
+    S.moneyBusy[id]=1;
     if(a==='del'&&!confirm('এই রিকোয়েস্ট মুছবেন? (ব্যালেন্স বদলাবে না)'))return;
     lockOn('m:'+id);if(a==='del')lockOn('d:m:'+id);
     var ta=root.querySelector('textarea[data-mnote="'+id.replace(/"/g,'')+'"]'),note=ta?ta.value.trim():(r.note||'');
     var prev=r.status,amt=+r.amount||0,p=Promise.resolve();
-    if(a!=='del')p=RG.setMoneyRequestStatus(r.uid,id,a,amt,prev);
+    if(a!=='del'){
+      if(a==='Completed'&&prev!=='Completed')p=RG.adjust(r.uid,amt);
+      else if(a!=='Completed'&&prev==='Completed')p=RG.adjust(r.uid,-amt);
+    }
     p.then(function(){
       if(a==='del')return Promise.all([RG.fb('DELETE','moneyReqs/'+enc(id)),RG.fb('DELETE','userTx/'+enc(r.uid)+'/'+enc(id))]);
       var patch={status:a,note:note||null,updatedAt:new Date().toISOString()};
@@ -4018,8 +4009,8 @@ select.ad-search{appearance:auto}
       if(a==='del')S.money=S.money.filter(function(x){return x.id!==id});else{r.status=a;if(note)r.note=note;else delete r.note}
       toast(a==='Completed'?'✓ ব্যালেন্সে ৳'+amt+' যোগ হয়েছে':a==='del'?'মুছে গেছে':'→ '+a);
       return RG.fb('GET','users').then(function(u){S.users=usersArr(u)}).catch(function(){});
-    }).then(function(){S.sig2=sig()+'|'+msig();render()})
-      .catch(function(e){toast(e&&e.message==='low'?'ইউজারের ব্যালেন্স এর চেয়ে কম — ফেরত কাটা যাবে না':errMsg(e))});
+    }).then(function(){delete S.moneyBusy[id];S.sig2=sig()+'|'+msig();cacheSave();render()})
+      .catch(function(e){delete S.moneyBusy[id];toast(e&&e.message==='low'?'ইউজারের ব্যালেন্স এর চেয়ে কম — ফেরত কাটা যাবে না':errMsg(e));loadRest()});
   }
   function bindExt(){
     root.querySelectorAll('[data-mf]').forEach(function(b){b.onclick=function(){S.mf=b.dataset.mf;render()}});
@@ -4090,8 +4081,11 @@ select.ad-search{appearance:auto}
     var c=$('#adCopyRules2');if(c)c.onclick=function(){copy(RULES)};
   }
   function refresh(quiet){
-    S.cfgBusy=false;loadCfg(true);
-    return loadAll().then(function(){if(!quiet)toast(S.err?errMsg(S.err):'রিফ্রেশ হয়েছে');render()});
+    if(S.refreshBusy)return S.refreshBusy;
+    S.refreshBusy=Promise.all([loadAll(),loadCfg(true)]).then(function(){
+      if(!quiet)toast(S.err?errMsg(S.err):'রিফ্রেশ হয়েছে');render();
+    }).finally(function(){S.refreshBusy=null});
+    return S.refreshBusy;
   }
 
   function bind(){
@@ -4436,7 +4430,7 @@ select.ad-search{appearance:auto}
       U=nu;try{localStorage.setItem(UK,JSON.stringify(U))}catch(e){}
       ensureUser();closeLogin();
       if(chg||!es.length)startStreams();
-      syncOrders();recoverWalletOrders();
+      syncOrders();
     }else{
       U=null;try{localStorage.removeItem(UK)}catch(e){}
       stopStreams();bal=0;txs=[];
@@ -4508,65 +4502,6 @@ select.ad-search{appearance:auto}
           if(r.status===412&&n<6)return attempt(n+1);
           if(!r.ok)throw new Error('http');
           return nv;
-        });
-      });
-    }
-    return attempt(0);
-  };
-
-  /* Add-money status + balance একসাথে user node-এ conditional write:
-     একই request আবার Complete/Pending করলে balance দ্বিতীয়বার বদলাবে না। */
-  RG.setMoneyRequestStatus=function(uid,id,nextStatus,amount,knownPrev){
-    var url=DB+'/users/'+enc(uid)+'.json';
-    function attempt(n){
-      return fetch(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}}).then(function(r){
-        if(!r.ok)throw new Error('user-read');
-        var et=r.headers.get('ETag');
-        return r.json().then(function(user){
-          if(!user||typeof user!=='object')throw new Error('user-missing');
-          user.walletRequestStates=user.walletRequestStates||{};
-          var old=user.walletRequestStates[id]||knownPrev||'Pending';
-          var was=old==='Completed'?num(amount):0;
-          var will=nextStatus==='Completed'?num(amount):0;
-          var delta=num(will-was), balance=num(user.balance);
-          if(balance+delta<0)throw new Error('low');
-          user.balance=num(balance+delta);
-          user.walletRequestStates[id]=nextStatus;
-          var headers={'Content-Type':'application/json'};
-          if(et)headers['if-match']=et;
-          return fetch(url,{method:'PUT',headers:headers,body:JSON.stringify(user)}).then(function(w){
-            if(w.status===412&&n<8)return attempt(n+1);
-            if(!w.ok)throw new Error('user-write');
-            return user.balance;
-          });
-        });
-      });
-    }
-    return attempt(0);
-  };
-
-  /* ওয়ালেট অর্ডারের debit ও recovery payload একই conditional user write-এ রাখা হয় */
-  RG.createWalletOrder=function(uid,order){
-    var url=DB+'/users/'+enc(uid)+'.json';
-    function attempt(n){
-      return fetch(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}}).then(function(r){
-        if(!r.ok)throw new Error('user-read');
-        var et=r.headers.get('ETag');
-        return r.json().then(function(user){
-          if(!user||typeof user!=='object')throw new Error('user-missing');
-          user.walletOrders=user.walletOrders||{};
-          if(user.walletOrders[order.id])return user.walletOrders[order.id];
-          var balance=num(user.balance),price=num(order.price);
-          if(balance<price)throw new Error('low');
-          user.balance=num(balance-price);
-          user.walletOrders[order.id]=order;
-          var headers={'Content-Type':'application/json'};
-          if(et)headers['if-match']=et;
-          return fetch(url,{method:'PUT',headers:headers,body:JSON.stringify(user)}).then(function(w){
-            if(w.status===412&&n<8)return attempt(n+1);
-            if(!w.ok)throw new Error('user-write');
-            return order;
-          });
         });
       });
     }
@@ -4696,38 +4631,21 @@ select.ad-search{appearance:auto}
 
   /* ---------- ক্লিক ইন্টারসেপ্ট (লগইন ছাড়া অর্ডার/অ্যাড মানি বন্ধ) ---------- */
   function goAdd(){if(!U)return openLogin();location.hash='add-money'}
-  function persistWalletOrder(ord){
-    var a=localOrders();
-    if(!a.some(function(x){return x.id===ord.id})){a.push(ord);a.sort(function(x,y){return new Date(x.createdAt)-new Date(y.createdAt)});try{localStorage.setItem(OK,JSON.stringify(a))}catch(e){}}
-    return Promise.all([
-      RG.fb('PUT','orders/'+enc(ord.id),ord),
-      RG.fb('PUT','userOrders/'+enc(ord.ownerUid)+'/'+enc(ord.id),true)
-    ]).then(function(){if(window.renderOrders)window.renderOrders();paint()});
-  }
-  function recoverWalletOrders(){
-    if(!U)return;
-    RG.fb('GET','users/'+enc(U.uid)+'/walletOrders').then(function(list){
-      Object.keys(list||{}).forEach(function(id){
-        var ord=list[id];if(!ord||!ord.id)return;
-        persistWalletOrder(ord).catch(function(){});
-      });
-    }).catch(function(){});
-  }
   function walletBuy(o){
     if(busy)return;
     if(!confirm(o.package+'\n৳'+o.price+' ওয়ালেট থেকে কাটা হবে। নিশ্চিত?'))return;
     busy=true;
-    var id='RG'+Date.now().toString().slice(-8)+Math.random().toString(36).slice(2,5);
-    var ord={id:id,package:o.package,price:o.price,uid:o.uid,fields:o.fields||undefined,method:'Wallet',trx:'WALLET',status:'Pending',createdAt:new Date().toISOString(),email:U.email,ownerUid:U.uid};
-    RG.createWalletOrder(U.uid,ord).then(function(saved){
-      return persistWalletOrder(saved).then(function(){
-        if(!saved.fields&&window.rgNameFor)setTimeout(function(){window.rgNameFor(saved.id,saved.uid)},2500);
-        api.onOrder(saved);location.hash='my-orders';
-        toast('অর্ডার জমা হয়েছে — ওয়ালেট থেকে ৳'+saved.price+' কাটা হয়েছে ✓');
-      });
+    RG.adjust(U.uid,-o.price).then(function(){
+      var a=localOrders(),id='RG'+Date.now().toString().slice(-8);
+      var ord={id:id,package:o.package,price:o.price,uid:o.uid,fields:o.fields||undefined,method:'Wallet',trx:'WALLET',status:'Pending',createdAt:new Date().toISOString(),email:U.email,ownerUid:U.uid};
+      a.push(ord);try{localStorage.setItem(OK,JSON.stringify(a))}catch(e){}
+      RG.sendOrder(ord);api.onOrder(ord);
+      if(!ord.fields&&window.rgNameFor)setTimeout(function(){window.rgNameFor(ord.id,ord.uid)},2500);
+      if(window.renderOrders)window.renderOrders();
+      location.hash='my-orders';toast('অর্ডার জমা হয়েছে — ওয়ালেট থেকে ৳'+o.price+' কাটা হয়েছে ✓');
     }).catch(function(e){
       if(e&&e.message==='low'){toast('ব্যালেন্স কম — আগে টাকা যোগ করুন');setTimeout(goAdd,900)}
-      else toast('অর্ডার সেভ যাচাই করা যায়নি। রিফ্রেশ করলে অর্ডার পুনরুদ্ধার হবে।');
+      else toast('অর্ডার হয়নি, আবার চেষ্টা করুন');
     }).then(function(){busy=false});
   }
   window.addEventListener('click',function(e){
@@ -4764,7 +4682,7 @@ select.ad-search{appearance:auto}
   };
 
   /* শুরুতে: ক্যাশ থেকে সাথে সাথে UI, তারপর SDK দিয়ে সেশন যাচাই */
-  if(U){startStreams();loadTx();recoverWalletOrders()}
+  if(U){startStreams();loadTx()}
   paint();
   sdk().catch(function(){});
 })();
