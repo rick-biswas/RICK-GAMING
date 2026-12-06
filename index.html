@@ -1650,16 +1650,12 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   RG.encCfg=function(c){var o=JSON.parse(JSON.stringify(c));if(o.images){var n={};Object.keys(o.images).forEach(function(k){n[k.replace(/\./g,'%2E')]=o.images[k]});o.images=n}return o};
   RG.decCfg=function(c){if(c&&c.images){var n={};Object.keys(c.images).forEach(function(k){n[k.replace(/%2E/g,'.')]=c.images[k]});c.images=n}return c};
   RG.fb=function(method,path,body){
-    var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-    var timer=ctrl?setTimeout(function(){ctrl.abort()},15000):null;
     var o={method:method,cache:'no-store'};
-    if(ctrl)o.signal=ctrl.signal;
     if(body!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(body)}
     return fetch(DB+'/'+path+'.json',o).then(function(r){
       if(!r.ok){var e=new Error(String(r.status));e.status=r.status;throw e}
       return r.json();
-    }).catch(function(e){if(e&&e.name==='AbortError')throw new Error('timeout');throw e})
-      .finally(function(){if(timer)clearTimeout(timer)});
+    });
   };
 
   RG.applyImages=function(c){
@@ -1761,7 +1757,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     var cc=(c||RG.cfg); if(cc&&(!cc.home||!Array.isArray(cc.home.sections)||!cc.home.sections.length))cc.home=RG.defaultHome(); var h=cc.home, root=document.getElementById('homeCards');RG.fixTitles(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
     var im=(c||RG.cfg).images||{};
-    var sig=JSON.stringify(h)+'|IMG:'+JSON.stringify(im);
+    var sig=JSON.stringify(h);
     /* বিল্ট-ইন কার্ডের নাম প্রোডাক্ট পেজের টাইটেলেও বসবে */
     h.sections.forEach(function(s){(s.cards||[]).forEach(function(cd){
       var bi=cd&&cd.b&&RG.builtins[cd.id]; if(!bi||!cd.name)return;
@@ -1782,7 +1778,6 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
           var th=document.createElement('div');th.className='thumb ph';
           var img=document.createElement('img');img.alt=name;img.decoding='async';img.loading='lazy';
           if(bi){img.setAttribute('data-o',bi.img);img.src=im[bi.img]||bi.img}else{img.src=cd.img||RG.placeholder(name)}
-          img.onerror=function(){if(this.getAttribute('data-fallback-done'))return;this.setAttribute('data-fallback-done','1');this.onerror=null;this.src=RG.placeholder(name)};
           th.appendChild(img);a.appendChild(th);
           var p=document.createElement('p');p.textContent=name;a.appendChild(p);
           g.appendChild(a);
@@ -1802,7 +1797,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   /* অ্যাডমিন সেভ করলে /site/v বদলায়; ভিজিটর শুধু তখনই পুরো কনফিগ নামায় */
   RG._pulling=false;
   RG.pull=function(){
-    if(RG._pulling){RG._again=1;return Promise.resolve();}
+    if(RG._pulling)return Promise.resolve();
     RG._pulling=true;
     return RG.fb('GET','site/v').then(function(v){
       if(v==null||(RG.cfg&&RG.cfg.v===v))return;
@@ -1810,9 +1805,9 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
         if(!c||typeof c!=='object')return;RG.decCfg(c);
         try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}
         RG.cfg=c;
-        RG._hsig=null;RG.applyAll(c,false);
+        RG.applyAll(c,false);
       });
-    }).catch(function(){}).then(function(){RG._pulling=false;if(RG._again){RG._again=0;RG.pull()}});
+    }).catch(function(){}).then(function(){RG._pulling=false});
   };
 
   /* কাস্টমারের নিজের ফোনে সেভ করা অর্ডার (localStorage) ঠিকঠাক আপডেট করার হেল্পার */
@@ -1830,9 +1825,8 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   };
   RG.syncStatus=function(all){
     var a;try{a=JSON.parse(localStorage.getItem(OK)||'[]')}catch(e){return}
-    RG._tick=(RG._tick||0)+1;var deep=all||RG._tick%5===0;
     a.slice(-30).forEach(function(o){
-      if(!deep&&o.synced&&o.status!=='Pending')return;
+      if(!all&&o.synced&&o.status!=='Pending')return;
       RG.fb('GET','orders/'+encodeURIComponent(o.id)).then(function(s){
         if(!s){if(!o.synced)RG.sendOrder(o);return}
         if(s.status!==o.status||(s.note||'')!==(o.note||'')){
@@ -1845,8 +1839,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   RG.applyAll(null,false);
   document.addEventListener('DOMContentLoaded',function(){RG.applyAll(null,false);RG.pull();RG.syncStatus(true)});
   window.addEventListener('hashchange',function(){RG.syncStatus(true)});
-  setInterval(function(){RG.pull();RG.syncStatus(false)},3000);
-  try{var _es=new EventSource(DB+'/site/v.json');_es.addEventListener('put',function(){RG.pull()});_es.addEventListener('patch',function(){RG.pull()})}catch(e){}
+  setInterval(function(){RG.pull();RG.syncStatus(false)},2000);
 })();
 </script>
 
@@ -3375,13 +3368,11 @@ setInterval(fetchFreshAccountConfig, 15000);
  function lookupName(uid){
   const c=nameCache();if(c[uid])return Promise.resolve(c[uid]);
   if(pending[uid])return pending[uid];
-  const one=()=>{const ctrl=typeof AbortController!=='undefined'?new AbortController():null;const to=setTimeout(()=>{if(ctrl)ctrl.abort()},45000);
-   return fetch('https://auraffxserverinfocheckerapi.onrender.com/api/player?uid='+encodeURIComponent(uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
-    .then(r=>{if(!r.ok)throw 0;return r.json()})
-    .then(d=>{let n=d&&(d.name||(d.player&&d.player.name)||(d.raw&&d.raw.name))||'';n=String(n).trim();if(!n||n==='None'||n==='null')throw 0;return n})
-    .then(n=>{clearTimeout(to);return n},e=>{clearTimeout(to);throw e})};
-  pending[uid]=one().catch(()=>new Promise(r=>setTimeout(r,2000)).then(one)).catch(()=>'')
-   .then(n=>{if(n){try{const cc=nameCache();cc[uid]=n;localStorage.setItem(NK,JSON.stringify(cc))}catch(e){}}delete pending[uid];return n});
+  const ctrl=typeof AbortController!=='undefined'?new AbortController():null;const to=setTimeout(()=>{if(ctrl)ctrl.abort()},60000);
+  pending[uid]=fetch('https://auraffxserverinfocheckerapi.onrender.com/api/player?uid='+encodeURIComponent(uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+   .then(r=>{if(!r.ok)throw 0;return r.json()})
+   .then(d=>{let n=d&&(d.name||(d.player&&d.player.name)||(d.raw&&d.raw.name))||'';n=String(n).trim();if(!n||n==='None'||n==='null')n='';if(n){try{c[uid]=n;localStorage.setItem(NK,JSON.stringify(c))}catch(e){}}return n})
+   .catch(()=>'').then(n=>{clearTimeout(to);delete pending[uid];return n});
   return pending[uid];
  }
  function attachName(id,uid){
@@ -3391,16 +3382,15 @@ setInterval(fetchFreshAccountConfig, 15000);
    if(window.RG&&RG.fb)RG.fb('PATCH','orders/'+encodeURIComponent(id),{name:n}).catch(()=>{});
   });
  }
- function render(){const list=$('orList'),empty=$('orEmpty');if(!list||!empty)return;const arr=read().slice().reverse();list.innerHTML='';empty.style.display=arr.length?'none':'flex';arr.forEach(o=>{const d=new Date(o.createdAt),date=d.toLocaleDateString('en-GB'),time=d.toLocaleTimeString('en-US');const el=document.createElement('article');el.className='or-card';const cls=o.status==='Pending'?'pending':(o.status==='Cancelled'?'cancelled':'');const nm=o.name?esc(o.name):((!o.fields&&nameCache()[o.uid])?esc(nameCache()[o.uid]):((!o.fields&&(!tried[o.id]||pending[o.uid]))?'…':''));el.innerHTML=`<div class="or-hd"><span class="or-ico">▣</span><div class="or-id">Order #${esc(o.id)}</div><span class="or-st ${cls}">${esc(o.status)}</span></div><div class="or-dates"><div class="or-dt"><span class="di">▦</span><div><small>Order Date</small><b>${date}</b><span>${time}</span></div></div><div class="or-dt"><span class="di">↻</span><div><small>Updated</small><b>${esc(o.updatedDate||date)}</b><span>${esc(o.updatedTime||time)}</span></div></div></div><div class="or-rows"><div class="or-row"><span>Package</span><b>${esc(o.package)}</b></div><div class="or-row"><span>Total Price</span><b>৳${Number(o.price).toFixed(2)}</b></div><div class="or-row or-pid"><span>${o.fields&&o.fields[0]?esc(o.fields[0].l):'Player ID'}</span><b class="pid">${o.fields&&o.fields[0]&&o.fields[0].t==='password'?'••••••':esc(o.uid)}</b><b class="pnm">${nm}</b></div>${(o.fields||[]).slice(1).map(f=>`<div class="or-row"><span>${esc(f.l)}</span><b>${f.t==='password'?'••••••':esc(f.v||'-')}</b></div>`).join('')}<div class="or-row"><span>Payment</span><b>${esc(o.method)} · ${esc(o.trx)}</b></div></div>${o.note?`<div class="or-note"><b>💬 RICK-GAMING-TOP-UP-MY-ORDERS</b><p>${esc(o.note)}</p></div>`:''}`;list.appendChild(el)});arr.slice(0,10).forEach(o=>{if(!o.name&&o.uid&&!o.fields&&!tried[o.id]){tried[o.id]=1;attachName(o.id,o.uid)}});}
+ function render(){const list=$('orList'),empty=$('orEmpty');if(!list||!empty)return;const arr=read().slice().reverse();list.innerHTML='';empty.style.display=arr.length?'none':'flex';arr.forEach(o=>{const d=new Date(o.createdAt),date=d.toLocaleDateString('en-GB'),time=d.toLocaleTimeString('en-US');const el=document.createElement('article');el.className='or-card';const cls=o.status==='Pending'?'pending':(o.status==='Cancelled'?'cancelled':'');const nm=o.name?esc(o.name):((!o.fields&&(!tried[o.id]||pending[o.uid]))?'…':'');el.innerHTML=`<div class="or-hd"><span class="or-ico">▣</span><div class="or-id">Order #${esc(o.id)}</div><span class="or-st ${cls}">${esc(o.status)}</span></div><div class="or-dates"><div class="or-dt"><span class="di">▦</span><div><small>Order Date</small><b>${date}</b><span>${time}</span></div></div><div class="or-dt"><span class="di">↻</span><div><small>Updated</small><b>${esc(o.updatedDate||date)}</b><span>${esc(o.updatedTime||time)}</span></div></div></div><div class="or-rows"><div class="or-row"><span>Package</span><b>${esc(o.package)}</b></div><div class="or-row"><span>Total Price</span><b>৳${Number(o.price).toFixed(2)}</b></div><div class="or-row or-pid"><span>${o.fields&&o.fields[0]?esc(o.fields[0].l):'Player ID'}</span><b class="pid">${o.fields&&o.fields[0]&&o.fields[0].t==='password'?'••••••':esc(o.uid)}</b><b class="pnm">${nm}</b></div>${(o.fields||[]).slice(1).map(f=>`<div class="or-row"><span>${esc(f.l)}</span><b>${f.t==='password'?'••••••':esc(f.v||'-')}</b></div>`).join('')}<div class="or-row"><span>Payment</span><b>${esc(o.method)} · ${esc(o.trx)}</b></div></div>${o.note?`<div class="or-note"><b>💬 RICK-GAMING-TOP-UP-MY-ORDERS</b><p>${esc(o.note)}</p></div>`:''}`;list.appendChild(el)});arr.slice(0,10).forEach(o=>{if(!o.name&&o.uid&&!o.fields&&!tried[o.id]){tried[o.id]=1;attachName(o.id,o.uid)}});}
  window.renderOrders=render;
- window.rgNameFor=function(id,uid){tried[id]=1;attachName(id,uid)};
  window.rgOpenPay=function(o){current={package:o.package,price:o.price,viewId:'cxView',fields:o.fields,uid:o.uid};$('rgSummary').textContent=o.package+' — ৳'+o.price;$('rgUid').style.display='none';var lb=document.querySelector('label[for="rgUid"]');if(lb)lb.style.display='none';$('rgTrx').value='';$('rgPayModal').classList.add('show');};
  document.addEventListener('click',function(e){const b=e.target.closest('a[id$="Buy"],button[id$="Buy"],#buyBtn');if(!b)return;const id=b.id.replace(/Buy$/,'');const view=b.closest('main');if(!view)return;e.preventDefault();e.stopImmediatePropagation();const chosen=view.querySelector('.pk.on');const inp=view.querySelector('input[id$="Inp"],#uid');const pkg=chosen?.dataset.name||'Selected package';const price=Number(chosen?.dataset.price||0);if(!chosen){alert('আগে একটি প্যাকেজ সিলেক্ট করুন');return;}current={package:pkg,price,viewId:view.id};$('rgSummary').textContent=pkg+' — ৳'+price;$('rgUid').value=inp?.value||'';$('rgUid').style.display='';{const lb=document.querySelector('label[for="rgUid"]');if(lb)lb.style.display='';}$('rgTrx').value='';$('rgPayModal').classList.add('show');},true);
  document.querySelectorAll('[data-rg-method]').forEach(b=>b.addEventListener('click',()=>{method=b.dataset.rgMethod;window.rgPaymentMethod=method;document.querySelectorAll('[data-rg-method]').forEach(x=>x.classList.toggle('active',x===b));updatePayNumber();$('rgCopy').textContent='নম্বর কপি';}));
  updatePayNumber();
  $('rgCopy').onclick=()=>{const n=$('rgNumber').textContent.trim();if(navigator.clipboard?.writeText)navigator.clipboard.writeText(n).then(()=>$('rgCopy').textContent='কপি হয়েছে').catch(()=>alert(n));else alert(n)};
  $('rgClose').onclick=()=>$('rgPayModal').classList.remove('show');
- $('rgSubmit').onclick=()=>{const ex=current&&current.fields;const uid=ex?String(current.uid||'-'):$('rgUid').value.trim(),trx=$('rgTrx').value.trim();if(!ex&&uid.length<6){alert('সঠিক Player UID দিন');return}if(trx.length<5){alert('সঠিক Transaction ID দিন');return}if(!current)return;const arr=read();const id='RG'+Date.now().toString().slice(-8);arr.push({id,package:current.package,price:current.price,uid,name:(!ex&&nameCache()[uid])||undefined,fields:ex||undefined,method,trx,status:'Pending',createdAt:new Date().toISOString(),email:(window.RGAuth&&RGAuth.user()?RGAuth.user().email:undefined),ownerUid:(window.RGAuth&&RGAuth.user()?RGAuth.user().uid:undefined)});save(arr);window.RG&&RG.sendOrder(arr[arr.length-1]);window.RGAuth&&RGAuth.onOrder(arr[arr.length-1]);if(!ex)setTimeout(()=>{tried[id]=1;attachName(id,uid)},2500);$('rgPayModal').classList.remove('show');render();location.hash='my-orders';alert('অর্ডার জমা হয়েছে। Status: Pending');};
+ $('rgSubmit').onclick=()=>{const ex=current&&current.fields;const uid=ex?String(current.uid||'-'):$('rgUid').value.trim(),trx=$('rgTrx').value.trim();if(!ex&&uid.length<6){alert('সঠিক Player UID দিন');return}if(trx.length<5){alert('সঠিক Transaction ID দিন');return}if(!current)return;const arr=read();const id='RG'+Date.now().toString().slice(-8);arr.push({id,package:current.package,price:current.price,uid,name:(!ex&&nameCache()[uid])||undefined,fields:ex||undefined,method,trx,status:'Pending',createdAt:new Date().toISOString()});save(arr);window.RG&&RG.sendOrder(arr[arr.length-1]);if(!ex)setTimeout(()=>{tried[id]=1;attachName(id,uid)},2500);$('rgPayModal').classList.remove('show');render();location.hash='my-orders';alert('অর্ডার জমা হয়েছে। Status: Pending');};
  document.addEventListener('DOMContentLoaded',render);window.addEventListener('hashchange',render);setTimeout(render,500);
 })();
 </script>
@@ -3584,7 +3574,7 @@ select.ad-search{appearance:auto}
   function download(name,text,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
   function copy(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('কপি হয়েছে')},function(){prompt('Copy:',t)});else prompt('Copy:',t)}
   function authed(){try{return !!localStorage.getItem(AUTH)}catch(e){return false}}
-  function logout(){try{localStorage.removeItem(AUTH)}catch(e){}S.first=null;S.painted=false;S.loaded=false}
+  function logout(){try{localStorage.removeItem(AUTH)}catch(e){}S.first=null}
   function enc(id){return encodeURIComponent(id)}
   function errMsg(e){
     var c=e&&e.status;
@@ -3592,7 +3582,6 @@ select.ad-search{appearance:auto}
     if(c)return 'সেভ হয়নি (কোড '+c+') — ছবি ছোট করুন বা ছবির লিংক দিন';
     return 'ডাটাবেসের সাথে সংযোগ হয়নি — ইন্টারনেট চেক করুন';
   }
-  function wErr(e){var c=e&&e.status;if(c===401||c===403)return 'সেভ হয়নি — Firebase Rules-এ অনুমতি নেই (সেটিংস ট্যাবের নির্দেশনা দেখুন)';return 'সেভ হয়নি — ইন্টারনেট চেক করে আবার চাপুন'}
   function toArr(obj){
     if(!obj||typeof obj!=='object')return [];
     return Object.keys(obj).map(function(k){var o=obj[k];if(o&&typeof o==='object'){o.id=o.id||k;return o}return null}).filter(Boolean)
@@ -3600,69 +3589,18 @@ select.ad-search{appearance:auto}
   }
   function sig(){return S.orders.length+':'+S.orders.map(function(x){return x.id+x.status+(x.note||'')+(x.name||'')}).join(',')}
 
-  /* ===== দ্রুত লোড + ক্যাশ + পুরোনো ডেটা থেকে সুরক্ষা (লক) ===== */
-  var CK='rgAdminCacheV2';
-  S.lk={};S.cfgReady=false;S.touching=false;S.pendingRender=false;S.lim=40;
-  function lockOn(k){S.lk[k]=Date.now()}
-  function locked(k){var t=S.lk[k];if(!t)return false;if(Date.now()-t>25000){delete S.lk[k];return false}return true}
-  function cacheSave(){try{localStorage.setItem(CK,JSON.stringify({o:S.orders.slice(-300),m:(S.money||[]).slice(-150),u:(S.users||[]).slice(0,150)}))}catch(e){}}
-  function cacheLoad(){try{var c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&Array.isArray(c.o)){S.orders=c.o;S.money=c.m||[];S.users=c.u||[];S.loaded=true;return true}}catch(e){}return false}
-  function mergeFresh(fresh,cur,p){
-    var m={};(cur||[]).forEach(function(x){m[x.id]=x});
-    return fresh.filter(function(x){return !locked('d:'+p+x.id)}).map(function(x){return (locked(p+x.id)&&m[x.id])?m[x.id]:x});
-  }
-  function bgRender(){
-    if(root.hidden||!authed())return;
-    var a=document.activeElement,typing=a&&root.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT');
-    if(S.painted&&(S.touching||typing)){S.pendingRender=true;return}
-    S.pendingRender=false;render();
-  }
-  function flushRender(){if(S.pendingRender)bgRender()}
   function loadAll(){
-    /* ধাপ ১: শুধু অর্ডার + পাসওয়ার্ড হ্যাশ (ছোট, দ্রুত) — বাকি সব পেছনে লোড হবে */
-    return Promise.all([RG.fb('GET','orders'),RG.fb('GET','admin/hash')]).then(function(a){
-      if(a[1]&&a[1]!==localStorage.getItem(AUTH)){logout();toast('পাসওয়ার্ড বদলেছে — আবার লগইন করুন');return}
-      S.orders=mergeFresh(toArr(a[0]),S.orders,'o:');S.err=null;S.loaded=true;S.sig=sig();S.sig2=sig()+'|'+msig();cacheSave();
-      loadRest();loadCfg();
+    return Promise.all([RG.fb('GET','orders'),RG.fb('GET','site/cfg'),RG.fb('GET','admin/hash')]).then(function(a){
+      if(a[2]&&a[2]!==localStorage.getItem(AUTH)){logout();toast('পাসওয়ার্ড বদলেছে — আবার লগইন করুন');return}
+      S.orders=toArr(a[0]);S.cfg=RG.decCfg(a[1]||{});if(!S.homeDirty)S.home=null;S.sig=sig();S.err=null;
     }).catch(function(e){S.err=e});
   }
-  function loadRest(){
-    return Promise.all([RG.fb('GET','moneyReqs').catch(function(){return null}),RG.fb('GET','users').catch(function(){return null})]).then(function(a){
-      S.money=mergeFresh(toArr(a[0]),S.money||[],'m:');S.users=usersArr(a[1]);S.sig2=sig()+'|'+msig();cacheSave();
-      if(S.tab==='money'||S.tab==='users'||S.tab==='dash')bgRender();
-    }).catch(function(){});
-  }
-  function loadCfg(force){
-    if(S.cfgBusy)return Promise.resolve();
-    S.cfgBusy=true;
-    function done(c){S.cfg=c||{};if(!S.homeDirty)S.home=null;S.cfgReady=true;S.cfgBusy=false;if(['cards','pk','img','set'].indexOf(S.tab)>-1)bgRender()}
-    return RG.fb('GET','site/v').then(function(v){
-      var loc=RG.cfg||{};
-      /* সাইটের ক্যাশ করা কপি আপ-টু-ডেট হলে বড় কনফিগ আবার নামানোর দরকার নেই */
-      if(!force&&v!=null&&loc.v===v&&loc.v!==undefined){done(JSON.parse(JSON.stringify(loc)));return}
-      return RG.fb('GET','site/cfg').then(function(c){done(RG.decCfg(c||{}))});
-    }).catch(function(e){S.cfgBusy=false;S.err=e;bgRender()});
-  }
-  var cfgSaveQueue=Promise.resolve(),cfgSaving=false;
   function saveCfg(msg){
-    var snapshot=JSON.parse(JSON.stringify(S.cfg||{}));
-    var run=function(){
-      cfgSaving=true;S.cfgBusy=true;
-      snapshot.v=Date.now();
-      return RG.fb('PATCH','site',{cfg:RG.encCfg(snapshot),v:snapshot.v}).then(function(){
-        return Promise.all([RG.fb('GET','site/v'),RG.fb('GET','site/cfg')]);
-      }).then(function(check){
-        if(check[0]!==snapshot.v||!check[1])throw new Error('verify');
-        var verified=RG.decCfg(check[1]);
-        if(JSON.stringify(verified.home||null)!==JSON.stringify(snapshot.home||null))throw new Error('verify');
-        S.cfg=verified;S.cfg.v=check[0];
-        try{localStorage.setItem(RG.key,JSON.stringify(S.cfg))}catch(e){}
-        RG.cfg=S.cfg;RG._hsig=null;RG.applyAll(S.cfg,false);S.err=null;
-        toast(msg||'সেভ হয়েছে ✓');return true;
-      }).catch(function(e){toast(e&&e.message==='verify'?'সার্ভারে সেভ যাচাই করা যায়নি — আবার চেষ্টা করুন':errMsg(e));return false})
-      .finally(function(){cfgSaving=false;S.cfgBusy=false});
-    };
-    var task=cfgSaveQueue.then(run,run);cfgSaveQueue=task.then(function(){},function(){});return task;
+    S.cfg.v=Date.now();
+    return RG.fb('PATCH','site',{cfg:RG.encCfg(S.cfg),v:S.cfg.v}).then(function(){
+      try{localStorage.setItem(RG.key,JSON.stringify(S.cfg))}catch(e){}
+      RG.cfg=S.cfg;RG.applyAll(S.cfg,false);S.err=null;toast(msg||'সেভ হয়েছে ✓');return true;
+    }).catch(function(e){toast(errMsg(e));return false});
   }
 
   /* ---------- login ---------- */
@@ -3675,7 +3613,7 @@ select.ad-search{appearance:auto}
       +(first?'<input class="ad-search" id="adP2" type="password" placeholder="আবার লিখুন" style="margin-top:10px">':'')
       +'<button class="ad-btn pri" id="adGo" style="width:100%;margin-top:12px;padding:13px">'+(first?'সেট করুন':'লগইন')+'</button>'
       +'<button class="ad-btn gh" id="adHome" style="width:100%;margin-top:8px">← সাইটে ফিরুন</button></div></div>';
-    function enter(h){try{localStorage.setItem(AUTH,h)}catch(e){return toast('ব্রাউজার স্টোরেজ বন্ধ — লগইন রাখা যাচ্ছে না')}cacheLoad();render();loadAll().then(bgRender)}
+    function enter(h){try{localStorage.setItem(AUTH,h)}catch(e){return toast('ব্রাউজার স্টোরেজ বন্ধ — লগইন রাখা যাচ্ছে না')}root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';loadAll().then(render)}
     function go(){
       var p=$('#adP1').value;
       if(first){if(p.length<4)return toast('কমপক্ষে ৪ অক্ষর দিন');if(p!==$('#adP2').value)return toast('দুটি পাসওয়ার্ড মেলেনি')}
@@ -3708,60 +3646,40 @@ select.ad-search{appearance:auto}
       +'<div class="ad-card"><b>সাম্প্রতিক অর্ডার</b>'+(latest.length?latest.map(function(x){return '<div class="ad-row"><span>#'+esc(x.id)+' · '+esc(x.package)+'</span><b>'+money(x.price)+' · '+esc(x.status)+'</b></div>'}).join(''):'<div class="ad-empty">এখনো কোনো অর্ডার নেই</div>')+'</div>';
   }
   function ordersView(o){
-    setTimeout(nameFill,0);
+    setTimeout(fillNames,0);
     var q=S.q.trim().toLowerCase();
     var list=o.slice().reverse().filter(function(x){if(S.filter!=='All'&&x.status!==S.filter)return false;return !q||[x.id,x.uid,x.trx,x.package,x.method].join(' ').toLowerCase().indexOf(q)>-1});
     var counts={All:o.length};o.forEach(function(x){counts[x.status]=(counts[x.status]||0)+1});
-    var total=list.length;list=list.slice(0,S.lim||40);
     return '<input class="ad-search" id="adQ" placeholder="অর্ডার ID / UID / TrxID / প্যাকেজ খুঁজুন" value="'+esc(S.q)+'">'
       +'<div class="ad-chips">'+['All','Pending','Completed','Cancelled'].map(function(f){return '<button class="ad-chip'+(S.filter===f?' on':'')+'" data-filter="'+f+'">'+f+' ('+(counts[f]||0)+')</button>'}).join('')+'</div>'
       +(list.length?list.map(function(x){
         return '<div class="ad-card"><div class="ad-ord-h"><b>Order #'+esc(x.id)+'</b><span class="ad-st '+esc(x.status)+'">'+esc(x.status)+'</span></div>'
         +'<div class="ad-row"><span>Package</span><b>'+esc(x.package)+'</b></div><div class="ad-row"><span>Price</span><b>'+money(x.price)+'</b></div>'
-        +(x.fields&&x.fields.length?x.fields.map(function(f){return '<div class="ad-row"><span>'+esc(f.l)+'</span><b data-copy="'+esc(f.v)+'" style="cursor:pointer">'+esc(f.v||'-')+'</b></div>'}).join(''):'<div class="ad-row"><span>Player UID</span><b class="ad-pnm" data-nm="'+esc(x.uid)+'">'+nameCell(x)+'</b><b>'+esc(x.uid)+'</b></div>')+'<div class="ad-row"><span>'+esc(x.method)+' TrxID</span><b>'+esc(x.trx)+'</b></div>'
+        +(x.fields&&x.fields.length?x.fields.map(function(f){return '<div class="ad-row"><span>'+esc(f.l)+'</span><b data-copy="'+esc(f.v)+'" style="cursor:pointer">'+esc(f.v||'-')+'</b></div>'}).join(''):'<div class="ad-row"><span>Player UID</span><b class="ad-pnm">'+(x.name?esc(x.name):'<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>')+'</b><b>'+esc(x.uid)+'</b></div>')+'<div class="ad-row"><span>'+esc(x.method)+' TrxID</span><b>'+esc(x.trx)+'</b></div>'
         +'<div class="ad-row"><span>তারিখ</span><b>'+fmt(x.createdAt)+'</b></div><div class="ad-note"><label class="ad-field" style="display:block;margin:12px 0 6px;font-weight:800;font-size:13px">💬 কাস্টমারকে মেসেজ / কারণ (অর্ডার পেজে দেখাবে)</label><textarea class="ad-search" rows="2" data-note="'+esc(x.id)+'" placeholder="যেমন: টাকা পাইনি / ভুল UID / পরে চেষ্টা করুন…">'+esc(S.draft&&S.draft[x.id]!==undefined?S.draft[x.id]:(x.note||''))+'</textarea><button class="ad-btn pri" style="margin-top:8px" data-notesave="'+esc(x.id)+'">💾 মেসেজ সেভ</button></div><div class="ad-acts">'
         +(x.status!=='Completed'?'<button class="ad-btn ok" data-act="Completed" data-id="'+esc(x.id)+'">✓ Complete</button>':'')
         +(x.status!=='Cancelled'?'<button class="ad-btn no" data-act="Cancelled" data-id="'+esc(x.id)+'">✕ Cancel</button>':'')
         +(x.status!=='Pending'?'<button class="ad-btn wa" data-act="Pending" data-id="'+esc(x.id)+'">↺ Pending</button>':'')
         +'<button class="ad-btn gh" data-copy="'+esc(x.uid)+'">UID কপি</button><button class="ad-btn gh" data-copy="'+esc(x.trx)+'">TrxID কপি</button>'
         +'<button class="ad-btn gh" data-act="del" data-id="'+esc(x.id)+'">🗑 মুছুন</button></div></div>';
-      }).join('')+(total>list.length?'<button class="ad-btn" id="adMore" style="width:100%;margin:6px 0 14px;padding:13px">আরও '+(total-list.length)+'টি অর্ডার দেখান</button>':''):'<div class="ad-empty">কোনো অর্ডার পাওয়া যায়নি</div>');
+      }).join(''):'<div class="ad-empty">কোনো অর্ডার পাওয়া যায়নি</div>');
   }
-  var NMC={},NST={};
-  try{NMC=JSON.parse(localStorage.getItem('rgNameCacheV1')||'{}')||{}}catch(e){}
-  function nameOf(x){return (x&&x.name)||(x&&NMC[x.uid])||''}
-  function nameCell(x){
-    var n=nameOf(x);if(n)return esc(n);
-    if(NST[x.uid]===2)return '<i data-nmretry="'+esc(x.uid)+'" style="opacity:.75;font-weight:600;cursor:pointer;text-decoration:underline">নাম পাওয়া যায়নি — আবার চেষ্টা</i>';
-    return '<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>';
-  }
-  function saveNameCache(){try{localStorage.setItem('rgNameCacheV1',JSON.stringify(NMC))}catch(e){}}
-  function paintName(uid){root.querySelectorAll('[data-nm="'+String(uid).replace(/"/g,'')+'"]').forEach(function(e){e.innerHTML=nameCell({uid:uid,name:NMC[uid]})})}
-  function fetchName(uid,tryN){
-    var ctrl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(function(){if(ctrl)ctrl.abort()},40000);
-    return fetch('https://auraffxserverinfocheckerapi.onrender.com/api/player?uid='+encodeURIComponent(uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
-      .then(function(r){if(!r.ok)throw 0;return r.json()})
-      .then(function(d){var n=d&&(d.name||(d.player&&d.player.name)||(d.raw&&d.raw.name))||'';n=String(n).trim();if(!n||n==='None'||n==='null')throw 0;return n})
-      .catch(function(){if(tryN<1)return new Promise(function(r){setTimeout(r,1500)}).then(function(){return fetchName(uid,tryN+1)});return ''})
-      .then(function(n){clearTimeout(to);return n});
-  }
-  function nameFill(){
+  var NMC={},NMT={};
+  function fillNames(){
     S.orders.forEach(function(x){
-      if(x.fields||!x.uid)return;
-      if(x.name){if(NMC[x.uid]!==x.name){NMC[x.uid]=x.name;saveNameCache()}return}
-      var c=NMC[x.uid];
-      if(c){x.name=c;RG.fb('PATCH','orders/'+enc(x.id),{name:c}).catch(function(){});return}
-      if(NST[x.uid])return;
-      NST[x.uid]=1;
-      fetchName(x.uid,0).then(function(n){
-        if(!n){NST[x.uid]=2;paintName(x.uid);return}
-        NST[x.uid]=3;NMC[x.uid]=n;saveNameCache();
-        S.orders.forEach(function(y){if(y.uid===x.uid&&!y.name&&!y.fields){y.name=n;RG.fb('PATCH','orders/'+enc(y.id),{name:n}).catch(function(){})}});
-        S.sig=sig();S.sig2=sig()+'|'+msig();paintName(x.uid);
-      });
+      if(x.name&&x.uid)NMC[x.uid]=x.name;
+      if(x.name||x.fields||!x.uid||NMT[x.uid])return;
+      if(NMC[x.uid]){x.name=NMC[x.uid];return}
+      NMT[x.uid]=1;
+      var ctrl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(function(){if(ctrl)ctrl.abort()},60000);
+      fetch('https://auraffxserverinfocheckerapi.onrender.com/api/player?uid='+encodeURIComponent(x.uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+        .then(function(r){if(!r.ok)throw 0;return r.json()})
+        .then(function(d){var n=d&&(d.name||(d.player&&d.player.name)||(d.raw&&d.raw.name))||'';n=String(n).trim();if(!n||n==='None'||n==='null'){delete NMT[x.uid];return}
+          NMC[x.uid]=n;
+          S.orders.forEach(function(y){if(y.uid===x.uid&&!y.name&&!y.fields){y.name=n;RG.fb('PATCH','orders/'+encodeURIComponent(y.id),{name:n}).catch(function(){})}});
+          S.sig=sig();var a=document.activeElement;if(!(a&&(a.id==='adQ'||(a.dataset&&a.dataset.note!==undefined))))render();
+        }).catch(function(){delete NMT[x.uid]}).then(function(){clearTimeout(to)});
     });
-    S.orders.forEach(function(x){if(!x.fields&&x.uid&&!x.name&&NMC[x.uid])x.name=NMC[x.uid]});
-    var seen={};S.orders.forEach(function(x){if(x.uid&&NMC[x.uid]&&!seen[x.uid]){seen[x.uid]=1;paintName(x.uid)}});
   }
   function custView(o){
     var m={};o.forEach(function(x){var c=m[x.uid]||(m[x.uid]={uid:x.uid,n:0,paid:0,last:x.createdAt,pk:''});c.n++;if(x.status==='Completed')c.paid+=+x.price||0;if(new Date(x.createdAt)>=new Date(c.last)){c.last=x.createdAt;c.pk=x.package}});
@@ -3795,12 +3713,12 @@ select.ad-search{appearance:auto}
     function lk(n){var a=document.querySelector('[data-link="'+n+'"]'),h=a&&a.getAttribute('href');return h&&h!=='#'?h:''}
     var pop=document.getElementById('popText'),pn=document.getElementById('rgNumber');
     var fallback=s.pay||(pn?pn.textContent:'');
-    return {firebaseApiKey:s.firebaseApiKey||'',siteName:s.siteName||document.title,payBkash:s.payBkash||fallback,payNagad:s.payNagad||fallback,whatsapp:s.whatsapp||lk('whatsapp'),tgChannel:s.tgChannel||lk('telegram-channel'),tgGroup:s.tgGroup||lk('telegram-group'),youtube:s.youtube||lk('youtube-channel'),notice:s.notice||(pop?pop.innerText:'')};
+    return {siteName:s.siteName||document.title,payBkash:s.payBkash||fallback,payNagad:s.payNagad||fallback,whatsapp:s.whatsapp||lk('whatsapp'),tgChannel:s.tgChannel||lk('telegram-channel'),tgGroup:s.tgGroup||lk('telegram-group'),youtube:s.youtube||lk('youtube-channel'),notice:s.notice||(pop?pop.innerText:'')};
   }
   function settingsView(){
     var c=curSet();
     function f(id,label,v,ph){return '<label class="ad-field" for="adS_'+id+'">'+label+'</label><input class="ad-search" id="adS_'+id+'" value="'+esc(v)+'" placeholder="'+esc(ph||'')+'">'}
-    return '<div class="ad-card"><b>সাইটের তথ্য</b>'+f('siteName','সাইটের নাম',c.siteName)+f('firebaseApiKey','Firebase Web API Key (Google/Gmail লগইনের জন্য — Firebase Console → Project settings → General → Web API Key)',c.firebaseApiKey,'AIza...')+f('payBkash','বিকাশ Send Money নম্বর',c.payBkash,'01XXXXXXXXX')+f('payNagad','নগদ Send Money নম্বর',c.payNagad,'01XXXXXXXXX')
+    return '<div class="ad-card"><b>সাইটের তথ্য</b>'+f('siteName','সাইটের নাম',c.siteName)+f('payBkash','বিকাশ Send Money নম্বর',c.payBkash,'01XXXXXXXXX')+f('payNagad','নগদ Send Money নম্বর',c.payNagad,'01XXXXXXXXX')
       +f('whatsapp','WhatsApp নম্বর বা লিংক (হোমের WhatsApp বাটন)',c.whatsapp,'8801XXXXXXXXX অথবা https://wa.me/...')+f('tgChannel','Telegram চ্যানেল লিংক',c.tgChannel,'https://t.me/...')+f('tgGroup','Telegram গ্রুপ লিংক',c.tgGroup,'https://t.me/...')+f('youtube','YouTube লিংক',c.youtube,'https://youtube.com/...')
       +'<label class="ad-field" for="adS_notice">নোটিফিকেশন পপআপের লেখা</label><textarea class="ad-search" id="adS_notice" rows="4">'+esc(c.notice)+'</textarea>'
       +'<button class="ad-btn pri" id="adSaveSet" style="margin-top:12px">সেভ করুন</button></div>'
@@ -3952,98 +3870,22 @@ select.ad-search{appearance:auto}
     };
   }
 
-
-  /* ---------- অ্যাড মানি ও ইউজার (নতুন) ---------- */
-  function usersArr(obj){
-    if(!obj||typeof obj!=='object')return [];
-    return Object.keys(obj).map(function(k){var u=obj[k];if(!u||typeof u!=='object')return null;u.id=k;return u}).filter(Boolean)
-      .sort(function(a,b){return new Date(b.lastLogin||0)-new Date(a.lastLogin||0)});
-  }
-  function msig(){return (S.money||[]).map(function(x){return x.id+x.status}).join(',')+'#'+(S.users||[]).map(function(u){return u.id+':'+u.balance}).join(',')}
-  function moneyView(){
-    var f=S.mf||'Pending',list=(S.money||[]).slice().reverse(),counts={All:list.length};
-    list.forEach(function(x){counts[x.status]=(counts[x.status]||0)+1});
-    var q=S.q.trim().toLowerCase();
-    list=list.filter(function(x){if(f!=='All'&&x.status!==f)return false;return !q||[x.id,x.trx,x.email,x.name,x.method,x.amount].join(' ').toLowerCase().indexOf(q)>-1});
-    return '<input class="ad-search" id="adQ" placeholder="TrxID / ইমেইল / নাম খুঁজুন" value="'+esc(S.q)+'">'
-      +'<div class="ad-chips">'+['Pending','Completed','Cancelled','All'].map(function(k){return '<button class="ad-chip'+(f===k?' on':'')+'" data-mf="'+k+'">'+k+' ('+(counts[k]||0)+')</button>'}).join('')+'</div>'
-      +(list.length?list.map(function(x){
-        return '<div class="ad-card"><div class="ad-ord-h"><b>'+money(x.amount)+' · '+esc(x.method)+'</b><span class="ad-st '+esc(x.status)+'">'+esc(x.status)+'</span></div>'
-        +'<div class="ad-row"><span>নাম</span><b>'+esc(x.name)+'</b></div><div class="ad-row"><span>Gmail</span><b data-copy="'+esc(x.email)+'" style="cursor:pointer">'+esc(x.email)+'</b></div>'
-        +'<div class="ad-row"><span>TrxID</span><b data-copy="'+esc(x.trx)+'" style="cursor:pointer">'+esc(x.trx)+'</b></div><div class="ad-row"><span>সময়</span><b>'+fmt(x.createdAt)+'</b></div>'
-        +'<label class="ad-field">💬 কাস্টমারকে মেসেজ (ঐচ্ছিক)</label><textarea class="ad-search" rows="2" data-mnote="'+esc(x.id)+'">'+esc(x.note||'')+'</textarea>'
-        +'<div class="ad-acts">'+(x.status!=='Completed'?'<button class="ad-btn ok" data-mact="Completed" data-mid="'+esc(x.id)+'">✓ Approve (ব্যালেন্সে যোগ)</button>':'')
-        +(x.status!=='Cancelled'?'<button class="ad-btn no" data-mact="Cancelled" data-mid="'+esc(x.id)+'">✕ Reject</button>':'')
-        +(x.status!=='Pending'?'<button class="ad-btn wa" data-mact="Pending" data-mid="'+esc(x.id)+'">↺ Pending</button>':'')
-        +'<button class="ad-btn gh" data-mact="del" data-mid="'+esc(x.id)+'">🗑 মুছুন</button></div></div>';
-      }).join(''):'<div class="ad-empty">কোনো রিকোয়েস্ট নেই</div>');
-  }
-  function usersView(){
-    var q=S.q.trim().toLowerCase(),l=(S.users||[]).filter(function(u){return !q||[u.name,u.email].join(' ').toLowerCase().indexOf(q)>-1});
-    var tot=0;(S.users||[]).forEach(function(u){tot+=+u.balance||0});
-    return '<div class="ad-grid"><div class="ad-stat"><small>মোট ইউজার</small><b>'+(S.users||[]).length+'</b></div><div class="ad-stat"><small>মোট ওয়ালেট ব্যালেন্স</small><b>'+money(tot)+'</b></div></div>'
-      +'<input class="ad-search" id="adQ" placeholder="নাম / ইমেইল খুঁজুন" value="'+esc(S.q)+'" style="margin-bottom:10px">'
-      +(l.length?l.map(function(u){
-        return '<div class="ad-card"><div class="ad-ord-h"><b>'+esc(u.name)+'</b><span class="ad-st">'+money(u.balance)+'</span></div>'
-        +'<div class="ad-row"><span>Gmail</span><b data-copy="'+esc(u.email)+'" style="cursor:pointer">'+esc(u.email)+'</b></div><div class="ad-row"><span>শেষ লগইন</span><b>'+fmt(u.lastLogin)+'</b></div>'
-        +'<div class="ad-acts"><button class="ad-btn ok" data-uadd="'+esc(u.id)+'">＋/− ব্যালেন্স</button><button class="ad-btn" data-uset="'+esc(u.id)+'">ব্যালেন্স সেট</button></div></div>';
-      }).join(''):'<div class="ad-empty">কোনো ইউজার নেই</div>');
-  }
-  function mAct(a,id){
-    S.moneyBusy=S.moneyBusy||{};if(S.moneyBusy[id])return;
-    var r=(S.money||[]).find(function(x){return x.id===id});if(!r)return;
-    S.moneyBusy[id]=1;
-    if(a==='del'&&!confirm('এই রিকোয়েস্ট মুছবেন? (ব্যালেন্স বদলাবে না)'))return;
-    lockOn('m:'+id);if(a==='del')lockOn('d:m:'+id);
-    var ta=root.querySelector('textarea[data-mnote="'+id.replace(/"/g,'')+'"]'),note=ta?ta.value.trim():(r.note||'');
-    var prev=r.status,amt=+r.amount||0,p=Promise.resolve();
-    if(a!=='del'){
-      if(a==='Completed'&&prev!=='Completed')p=RG.adjust(r.uid,amt);
-      else if(a!=='Completed'&&prev==='Completed')p=RG.adjust(r.uid,-amt);
-    }
-    p.then(function(){
-      if(a==='del')return Promise.all([RG.fb('DELETE','moneyReqs/'+enc(id)),RG.fb('DELETE','userTx/'+enc(r.uid)+'/'+enc(id))]);
-      var patch={status:a,note:note||null,updatedAt:new Date().toISOString()};
-      return Promise.all([RG.fb('PATCH','moneyReqs/'+enc(id),patch),RG.fb('PATCH','userTx/'+enc(r.uid)+'/'+enc(id),patch)]);
-    }).then(function(){
-      if(a==='del')S.money=S.money.filter(function(x){return x.id!==id});else{r.status=a;if(note)r.note=note;else delete r.note}
-      toast(a==='Completed'?'✓ ব্যালেন্সে ৳'+amt+' যোগ হয়েছে':a==='del'?'মুছে গেছে':'→ '+a);
-      return RG.fb('GET','users').then(function(u){S.users=usersArr(u)}).catch(function(){});
-    }).then(function(){delete S.moneyBusy[id];S.sig2=sig()+'|'+msig();cacheSave();render()})
-      .catch(function(e){delete S.moneyBusy[id];toast(e&&e.message==='low'?'ইউজারের ব্যালেন্স এর চেয়ে কম — ফেরত কাটা যাবে না':errMsg(e));loadRest()});
-  }
-  function bindExt(){
-    root.querySelectorAll('[data-mf]').forEach(function(b){b.onclick=function(){S.mf=b.dataset.mf;render()}});
-    root.querySelectorAll('[data-mact]').forEach(function(b){b.onclick=function(){mAct(b.dataset.mact,b.dataset.mid)}});
-    if(S.tab==='money'||S.tab==='users'){var q=$('#adQ');if(q)q.oninput=function(){S.q=q.value;render()}}
-    function uChange(id,set){
-      var u=(S.users||[]).find(function(x){return x.id===id});if(!u)return;
-      var v=prompt(set?'নতুন ব্যালেন্স (টাকা):':'কত টাকা যোগ করবেন? (কমাতে মাইনাস দিন, যেমন -50)','');
-      if(v===null||v.trim()==='')return;var n=parseFloat(v);if(!isFinite(n))return toast('সঠিক সংখ্যা দিন');
-      var p=set?(n<0?Promise.reject(new Error('low')):RG.fb('PUT','users/'+enc(id)+'/balance',Math.round(n*100)/100)):RG.adjust(id,n);
-      p.then(function(){return RG.fb('GET','users')}).then(function(x){S.users=usersArr(x);S.sig2=sig()+'|'+msig();toast('ব্যালেন্স আপডেট হয়েছে ✓');render()})
-       .catch(function(e){toast(e&&e.message==='low'?'ব্যালেন্স ০ এর নিচে যাবে না':errMsg(e))});
-    }
-    root.querySelectorAll('[data-uadd]').forEach(function(b){b.onclick=function(){uChange(b.dataset.uadd,false)}});
-    root.querySelectorAll('[data-uset]').forEach(function(b){b.onclick=function(){uChange(b.dataset.uset,true)}});
-  }
-
   /* ---------- render ---------- */
   function render(){
     if(!authed()){
       if(S.first===null){
-        /* লগইন ফর্ম সাথে সাথে দেখাও; প্রথমবার কি না তা পেছনে যাচাই হবে */
-        S.first=false;loginView();
-        RG.fb('GET','admin/hash').then(function(h){if(!h&&!authed()&&!root.hidden&&!(document.activeElement&&document.activeElement.id==='adP1'&&$('#adP1').value)){S.first=true;loginView()}}).catch(function(){});
-        return;
+        root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';
+        return RG.fb('GET','admin/hash').then(function(h){S.first=!h;S.err=null;render()}).catch(function(e){
+          S.err=e;
+          root.innerHTML='<div class="ad-wrap"><div class="ad-login ad-card"><div class="ad-ic" style="margin-bottom:12px">A</div>'+statusBar()+'<button class="ad-btn gh" id="adHome" style="width:100%;margin-top:8px">← সাইটে ফিরুন</button></div></div>';
+          bindErr();$('#adHome').onclick=function(){location.hash=''};
+        });
       }
       return loginView();
     }
-    if(!S.loaded){S.painted=false;root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div>'+(S.err?statusBar():'')+'</div>';bindErr();return}
-    var o=S.orders,pend=o.filter(function(x){return x.status==='Pending'}).length,mp=(S.money||[]).filter(function(x){return x.status==='Pending'}).length;
-    var tabs=[['dash','ড্যাশবোর্ড'],['orders','অর্ডার'+(pend?' ('+pend+')':'')],['cust','কাস্টমার'],['money','অ্যাড মানি'+(mp?' ('+mp+')':'')],['users','ইউজার'],['cards','কার্ড'],['pk','দাম/প্যাকেজ'],['img','ছবি/লোগো'],['set','সেটিংস']];
-    var body={dash:dashView,orders:ordersView,cust:custView,money:moneyView,users:usersView}[S.tab];
-    if(!body&&!S.cfgReady)body=function(){return '<div class="ad-card"><div class="ad-empty">লোড হচ্ছে…</div></div>'};
+    var o=S.orders,pend=o.filter(function(x){return x.status==='Pending'}).length;
+    var tabs=[['dash','ড্যাশবোর্ড'],['orders','অর্ডার'+(pend?' ('+pend+')':'')],['cust','কাস্টমার'],['cards','কার্ড'],['pk','দাম/প্যাকেজ'],['img','ছবি/লোগো'],['set','সেটিংস']];
+    var body={dash:dashView,orders:ordersView,cust:custView}[S.tab];
     body=body?body(o):S.tab==='cards'?cardsView():S.tab==='pk'?pkView():S.tab==='img'?imgView():settingsView();
     var keepQ=document.activeElement&&document.activeElement.id==='adQ';
     var st=root.scrollTop;
@@ -4052,7 +3894,6 @@ select.ad-search{appearance:auto}
       +'<div class="ad-tabs">'+tabs.map(function(t){return '<button class="ad-tab'+(S.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+body+'</div>';
     root.scrollTop=st;
     if(keepQ){var q=$('#adQ');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
-    S.painted=true;
     bind();
   }
 
@@ -4081,31 +3922,25 @@ select.ad-search{appearance:auto}
     var c=$('#adCopyRules2');if(c)c.onclick=function(){copy(RULES)};
   }
   function refresh(quiet){
-    if(S.refreshBusy)return S.refreshBusy;
-    S.refreshBusy=Promise.all([loadAll(),loadCfg(true)]).then(function(){
-      if(!quiet)toast(S.err?errMsg(S.err):'রিফ্রেশ হয়েছে');render();
-    }).finally(function(){S.refreshBusy=null});
-    return S.refreshBusy;
+    return loadAll().then(function(){if(!quiet)toast(S.err?errMsg(S.err):'রিফ্রেশ হয়েছে');render()});
   }
 
   function bind(){
     $('#adSite').onclick=function(){location.hash='';if(S.dirty)location.reload()};
     $('#adOut').onclick=function(){logout();render()};
     $('#adRef').onclick=function(){refresh(false)};
-    bindErr();bindExt();
-    root.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q='';S.lim=40;render();root.scrollTop=0;
-      if(['dash','orders','cust'].indexOf(S.tab)>-1)RG.fb('GET','orders').then(function(j){S.orders=mergeFresh(toArr(j),S.orders,'o:');var g=sig();if(g!==S.sig){S.sig=g;S.sig2=g+'|'+msig();bgRender()}}).catch(function(){})}});
-    root.querySelectorAll('[data-filter]').forEach(function(b){b.onclick=function(){S.filter=b.dataset.filter;S.lim=40;render()}});
-    var mo=$('#adMore');if(mo)mo.onclick=function(){S.lim=(S.lim||40)+40;render()};
-    root.querySelectorAll('[data-nmretry]').forEach(function(b){b.onclick=function(){NST[b.dataset.nmretry]=0;nameFill();var c=root.querySelectorAll('[data-nm="'+b.dataset.nmretry+'"]');c.forEach(function(e){e.innerHTML=nameCell({uid:b.dataset.nmretry})})}});
+    bindErr();
+    root.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;render();root.scrollTop=0;
+      if(['dash','orders','cust'].indexOf(S.tab)>-1)RG.fb('GET','orders').then(function(j){S.orders=toArr(j);var g=sig();if(g!==S.sig){S.sig=g;render()}}).catch(function(){})}});
+    root.querySelectorAll('[data-filter]').forEach(function(b){b.onclick=function(){S.filter=b.dataset.filter;render()}});
     root.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){copy(b.dataset.copy)}});
     root.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){act(b.dataset.act,b.dataset.id)}});
     root.querySelectorAll('textarea[data-note]').forEach(function(t){t.oninput=function(){S.draft=S.draft||{};S.draft[t.dataset.note]=t.value}});
     root.querySelectorAll('[data-notesave]').forEach(function(b){b.onclick=function(){saveNote(b.dataset.notesave)}});
     var q=$('#adQ');if(q)q.oninput=function(){S.q=q.value;render()};
 
-    if(S.tab==='cards'&&S.cfgReady)bindCards();
-    if(S.tab==='pk'&&S.cfgReady){
+    if(S.tab==='cards')bindCards();
+    if(S.tab==='pk'){
       var l=gridList();
       root.querySelectorAll('[data-grid]').forEach(function(b){b.onclick=function(){S.grid=b.dataset.grid;render()}});
       root.querySelectorAll('[data-pk]').forEach(function(inp){inp.oninput=function(){
@@ -4127,7 +3962,7 @@ select.ad-search{appearance:auto}
         saveCfg('ডিফল্টে ফিরেছে').then(function(ok){if(ok)location.reload()});
       };
     }
-    if(S.tab==='img'&&S.cfgReady){
+    if(S.tab==='img'){
       function setImg(key,url){
         return new Promise(function(ok){var t=new Image();t.onload=function(){ok(true)};t.onerror=function(){ok(false)};t.src=url}).then(function(good){
           if(!good){toast('এই ছবি লোড হচ্ছে না — সরাসরি ছবির লিংক দিন (যেটা .jpg/.png দিয়ে শেষ)');return}
@@ -4150,9 +3985,9 @@ select.ad-search{appearance:auto}
         shrink(f,key==='Main logo.jpg'?400:900).then(function(data){return setImg(key,data)}).catch(function(){toast('ছবি আপলোড হয়নি')});
       };
     }
-    if(S.tab==='set'&&S.cfgReady){
+    if(S.tab==='set'){
       $('#adSaveSet').onclick=function(){
-        var s={};['siteName','firebaseApiKey','payBkash','payNagad','whatsapp','tgChannel','tgGroup','youtube','notice'].forEach(function(k){s[k]=$('#adS_'+k).value.trim()});
+        var s={};['siteName','payBkash','payNagad','whatsapp','tgChannel','tgGroup','youtube','notice'].forEach(function(k){s[k]=$('#adS_'+k).value.trim()});
         S.cfg.settings=s;saveCfg('সেটিংস সেভ হয়েছে ✓');
       };
       $('#adSavePass').onclick=function(){
@@ -4174,92 +4009,42 @@ select.ad-search{appearance:auto}
   function saveNote(id){
     var i=S.orders.findIndex(function(x){return x.id===id});if(i<0)return;
     var ta=root.querySelector('textarea[data-note="'+id.replace(/"/g,'')+'"]');if(!ta)return;
-    var v=ta.value.trim(),o=S.orders[i],old=o.note;
-    /* সাথে সাথে স্ক্রিনে দেখাও, পেছনে সেভ হবে; ব্যর্থ হলে আগের অবস্থায় ফেরত */
-    if(v)o.note=v;else delete o.note;
-    if(S.draft)delete S.draft[id];
-    lockOn('o:'+id);S.sig=sig();S.sig2=sig()+'|'+msig();cacheSave();render();
-    toast(v?'মেসেজ সেভ হচ্ছে…':'মেসেজ মুছে ফেলা হচ্ছে…');
+    var v=ta.value.trim();
+    /* ফাঁকা রাখলে মেসেজ মুছে যাবে (Firebase এ null = delete) */
     RG.fb('PATCH','orders/'+enc(id),{note:v||null}).then(function(){
-      toast(v?'মেসেজ সেভ হয়েছে ✓ — কাস্টমার অর্ডার পেজে দেখবে':'মেসেজ মুছে ফেলা হয়েছে');
-    }).catch(function(e){
-      delete S.lk['o:'+id];
-      var j=S.orders.findIndex(function(x){return x.id===id});
-      if(j>-1){if(old)S.orders[j].note=old;else delete S.orders[j].note}
-      S.sig=sig();S.sig2=sig()+'|'+msig();cacheSave();bgRender();toast('⚠ '+wErr(e));
-    });
+      if(v)S.orders[i].note=v;else delete S.orders[i].note;
+      if(S.draft)delete S.draft[id];
+      S.sig=sig();toast(v?'মেসেজ সেভ হয়েছে ✓':'মেসেজ মুছে ফেলা হয়েছে');render();
+    }).catch(function(e){toast(errMsg(e))});
   }
   function act(a,id){
     var i=S.orders.findIndex(function(x){return x.id===id});if(i<0)return;
     var d=new Date(),ds=d.toLocaleDateString('en-GB'),ts=d.toLocaleTimeString('en-US');
     if(a==='del'&&!confirm('Order #'+id+' মুছে ফেলবেন?'))return;
-    var o=S.orders[i],prev=JSON.parse(JSON.stringify(o)),patch={status:a,updatedDate:ds,updatedTime:ts},hasNote=false,nv='';
+    var patch={status:a,updatedDate:ds,updatedTime:ts},hasNote=false,nv='';
     if(a!=='del'){var ta=root.querySelector('textarea[data-note="'+id.replace(/"/g,'')+'"]');if(ta){hasNote=true;nv=ta.value.trim();patch.note=nv}}
-    /* সাথে সাথে স্ক্রিনে বদলাও (অপেক্ষা নয়), পেছনে সার্ভারে সেভ হবে */
-    if(a==='del'){S.orders.splice(i,1);lockOn('d:o:'+id)}
-    else{o.status=a;o.updatedDate=ds;o.updatedTime=ts;if(hasNote){if(nv)o.note=nv;else delete o.note;if(S.draft)delete S.draft[id]}lockOn('o:'+id)}
-    S.sig=sig();S.sig2=sig()+'|'+msig();cacheSave();render();
-    toast(a==='del'?'মুছে ফেলা হচ্ছে…':'Order #'+id+' → '+a+' (সেভ হচ্ছে…)');
     var req=a==='del'?RG.fb('DELETE','orders/'+enc(id)):RG.fb('PATCH','orders/'+enc(id),patch);
     req.then(function(){
-      toast(a==='del'?'অর্ডার মুছে গেছে ✓':'Order #'+id+' → '+a+' ✓ (সেভ হয়েছে)');
-    }).catch(function(e){
-      /* ব্যর্থ — আগের অবস্থায় ফেরত */
-      delete S.lk['o:'+id];delete S.lk['d:o:'+id];
-      if(a==='del'){S.orders.push(prev);S.orders.sort(function(x,y){return new Date(x.createdAt)-new Date(y.createdAt)})}
-      else{var j=S.orders.findIndex(function(x){return x.id===id});if(j>-1)S.orders[j]=prev}
-      S.sig=sig();S.sig2=sig()+'|'+msig();cacheSave();bgRender();toast('⚠ '+wErr(e));
-    });
+      if(a==='del'){S.orders.splice(i,1);toast('অর্ডার মুছে গেছে')}
+      else{S.orders[i].status=a;S.orders[i].updatedDate=ds;S.orders[i].updatedTime=ts;if(hasNote){if(nv)S.orders[i].note=nv;else delete S.orders[i].note;if(S.draft)delete S.draft[id]}toast('Order #'+id+' → '+a)}
+      S.sig=sig();render();
+    }).catch(function(e){toast(errMsg(e))});
   }
 
   function sync(){
     var on=location.hash==='#admin';root.hidden=!on;document.body.style.overflow=on?'hidden':'';
-    if(!on){liveStop();return}
-    if(authed())liveStart();
-    if(authed()){cacheLoad();render();loadAll().then(bgRender)}else{S.first=null;render()}
+    if(!on)return;
+    if(authed()){root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';loadAll().then(render)}else{S.first=null;render()}
     root.scrollTop=0;
   }
   window.addEventListener('hashchange',sync);
-  /* অ্যাডমিন লাইভ: অর্ডার/অ্যাড মানি বদলালেই সাথে সাথে আসবে */
-  var LIVE_TABS=['dash','orders','cust','money','users'],polling=false,lastFull=0,warmed=false;
-  function shallow(p){return fetch(RG.db+'/'+p+'.json?shallow=true',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(String(r.status));return r.json()})}
-  function idsSig(list){return list.map(function(x){return x.id}).sort().join(',')}
-  function keysSig(o){return o&&typeof o==='object'?Object.keys(o).sort().join(','):''}
-  function applyFull(r){
-    var bo=S.orders.length,bm=(S.money||[]).filter(function(x){return x.status==='Pending'}).length;
-    var oldIds={};S.orders.forEach(function(x){oldIds[x.id]=1});
-    S.orders=mergeFresh(toArr(r[0]),S.orders,'o:');S.money=mergeFresh(toArr(r[1]),S.money||[],'m:');if(r[2])S.users=usersArr(r[2]);S.err=null;S.loaded=true;
-    var g=sig()+'|'+msig();if(g===S.sig2)return;S.sig2=g;S.sig=sig();cacheSave();
-    var am=S.money.filter(function(x){return x.status==='Pending'}).length;
-    var fresh=S.orders.some(function(x){return !oldIds[x.id]});
-    if(fresh&&S.orders.length>bo){toast('🔔 নতুন অর্ডার এসেছে!');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
-    else if(am>bm){toast('💰 নতুন অ্যাড মানি রিকোয়েস্ট!');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
-    if(LIVE_TABS.indexOf(S.tab)>-1)bgRender();
-  }
-  function pollFull(){
-    return Promise.all([RG.fb('GET','orders'),RG.fb('GET','moneyReqs').catch(function(){return null}),RG.fb('GET','users').catch(function(){return null})]).then(function(r){lastFull=Date.now();applyFull(r)});
-  }
-  function poll(){
-    if(root.hidden||!authed()||document.hidden||polling||!S.loaded)return;
-    polling=true;
-    /* শুধু আইডির তালিকা (খুব ছোট) দেখে নতুন/মোছা অর্ডার ধরে; বদল থাকলে বা ২০ সেকেন্ড পর পূর্ণ লোড */
-    Promise.all([shallow('orders'),shallow('moneyReqs').catch(function(){return null})]).then(function(r){
-      var changed=keysSig(r[0])!==idsSig(S.orders)||(r[1]!==null&&keysSig(r[1])!==idsSig(S.money||[]));
-      if(changed||Date.now()-lastFull>20000)return pollFull();
-    }).catch(function(){}).then(function(){polling=false});
-  }
-  function liveStart(){
-    if(!warmed){warmed=true;try{fetch('https://auraffxserverinfocheckerapi.onrender.com/',{mode:'no-cors',cache:'no-store'}).catch(function(){})}catch(e){}}
-    poll();
-  }
-  function liveStop(){}
-  setInterval(poll,3000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
-  /* ট্যাপ চলাকালীন স্ক্রিন রি-রেন্ডার হবে না (না হলে বাটন সরে গিয়ে ট্যাপ হারায়) */
-  root.addEventListener('touchstart',function(){S.touching=true},{passive:true});
-  root.addEventListener('mousedown',function(){S.touching=true},{passive:true});
-  ['touchend','touchcancel','mouseup'].forEach(function(ev){root.addEventListener(ev,function(){setTimeout(function(){S.touching=false;flushRender()},400)},{passive:true})});
-  root.addEventListener('focusout',function(){setTimeout(flushRender,300)});
+  /* নতুন অর্ডার এলে নিজে থেকে দেখাবে */
+  setInterval(function(){
+    if(root.hidden||!authed()||document.hidden||['dash','orders','cust'].indexOf(S.tab)<0)return;
+    var a=document.activeElement;if(a&&(a.id==='adQ'||(a.dataset&&a.dataset.note!==undefined)))return;
+    var before=S.orders.length;
+    RG.fb('GET','orders').then(function(j){S.orders=toArr(j);S.err=null;var s=sig();if(s!==S.sig){S.sig=s;if(S.orders.length>before){toast('🔔 নতুন অর্ডার এসেছে!');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}render()}}).catch(function(){});
+  },3000);
 
   /* সাইটের নাম/লিংক/নোটিফিকেশন: account.js রিফ্রেশের পরেও অ্যাডমিনের সেটিংস বহাল থাকবে */
   if(typeof window.syncAccountLinks==='function'){
@@ -4270,423 +4055,6 @@ select.ad-search{appearance:auto}
 })();
 </script>
 
-
-<style>
-/* ===== Google login + Add Money ===== */
-.gl{position:fixed;inset:0;z-index:9990;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,22,55,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.gl.show{display:flex}
-.gl-box{width:min(100%,400px);background:#fff;border-radius:26px;padding:26px 22px 20px;text-align:center;box-shadow:0 30px 80px -10px rgba(0,0,0,.55);animation:glIn .35s cubic-bezier(.2,.9,.3,1.15)}
-@keyframes glIn{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:none}}
-.gl-lg{width:72px;height:72px;border-radius:20px;margin:0 auto 12px;overflow:hidden;background:#eff6ff;border:1px solid var(--bd)}
-.gl-lg img{width:100%;height:100%;object-fit:cover;display:block}
-.gl-box h2{font-size:21px;font-weight:800;letter-spacing:-.3px}
-.gl-box p{margin-top:6px;font-size:13.5px;line-height:1.7;color:var(--mu)}
-.gl-g{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:52px;margin-top:18px;border:1.5px solid #d6dff0;border-radius:14px;background:#fff;font:inherit;font-size:15.5px;font-weight:700;color:#1f2937;cursor:pointer;transition:.2s;box-shadow:0 6px 16px -10px rgba(20,40,90,.4)}
-.gl-g:active{transform:scale(.98)}
-.gl-g:disabled{opacity:.6}
-.gl-g svg{width:22px;height:22px}
-.gl-err{display:none;margin-top:12px;padding:10px 12px;border-radius:12px;background:#fef3f2;color:#b42318;border:1px solid #fecdca;font-size:12.8px;line-height:1.6;font-weight:600;text-align:left}
-.gl-err.on{display:block}
-.gl-x{margin-top:12px;border:0;background:none;color:var(--mu);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:8px}
-.gl-hint{margin-top:10px;font-size:11.8px;color:#94a3b8}
-.wallet{cursor:pointer}
-#amView{padding-left:10px;padding-right:10px;padding-bottom:130px}
-.am-wal{position:relative;margin-top:14px;padding:18px;border-radius:24px;color:#fff;overflow:hidden;background:linear-gradient(135deg,#1d4ed8 0%,#1e3a8a 60%,#0f1b3d 100%);box-shadow:0 20px 38px -20px rgba(29,78,216,.85)}
-.am-wal:before{content:"";position:absolute;right:-60px;top:-70px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.08)}
-.am-wal small{display:block;font-size:13px;color:rgba(255,255,255,.8);font-weight:600;position:relative}
-.am-wal b{display:block;margin-top:6px;font-size:38px;font-weight:800;letter-spacing:-1px;position:relative}
-.am-wal span{display:block;margin-top:6px;font-size:12.5px;color:rgba(255,255,255,.75);position:relative;overflow-wrap:anywhere}
-.am-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.am-chip{height:44px;border:1.5px solid var(--bd);border-radius:12px;background:#fff;font:inherit;font-size:14.5px;font-weight:800;color:#0f1f4d;cursor:pointer}
-.am-chip.on{border-color:var(--v);background:#eff5ff;color:var(--v);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
-.am-meth{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.am-m{height:48px;border:1.5px solid var(--bd);border-radius:13px;background:#fff;font:inherit;font-size:15px;font-weight:800;color:#172554;cursor:pointer}
-.am-m.on{border-color:var(--v);background:#eff5ff;color:var(--v)}
-.am-num{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:13px 14px;border-radius:14px;background:#f1f6ff;border:1px dashed #b7cdfb}
-.am-num div small{display:block;font-size:12px;color:var(--mu)}
-.am-num div b{display:block;font-size:20px;font-weight:800;margin-top:2px;letter-spacing:.3px}
-.am-cp{border:0;border-radius:11px;background:#e1ebff;color:#1d4ed8;padding:10px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-.am-steps{margin-top:12px;font-size:12.8px;line-height:1.85;color:var(--mu)}
-.am-guest{margin-top:16px;padding:28px 18px;border-radius:22px;background:#fff;border:1px dashed #b7cdfb;text-align:center}
-.am-guest h3{font-size:18px;font-weight:800}
-.am-guest p{margin-top:6px;font-size:13px;color:var(--mu);line-height:1.7}
-.am-it{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}
-.am-it:first-child{border-top:0}
-.am-it .a{font-size:16px;font-weight:800}
-.am-it .m{margin-top:2px;font-size:12px;color:var(--mu);overflow-wrap:anywhere}
-.am-it .s{margin-left:auto;text-align:right;flex-shrink:0}
-.am-it .n{margin-top:4px;font-size:12px;color:#b45309;font-weight:600}
-</style>
-
-<div class="gl" id="glModal" role="dialog" aria-modal="true">
-  <div class="gl-box">
-    <div class="gl-lg"><img src="Main logo.jpg" alt="" onerror="this.style.display='none'"></div>
-    <h2>লগইন করুন</h2>
-    <button class="gl-g" id="glGo" type="button">
-      <svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.800 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.100C12.400 13.600 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.500H24v9h12.700c-.6 3-2.300 5.500-4.800 7.200l7.500 5.800c4.400-4.100 7.100-10.100 7.100-17.500z"/><path fill="#FBBC05" d="M10.500 28.700c-.5-1.400-.8-3-.8-4.700s.3-3.300.8-4.700l-7.900-6.100C.9 16.400 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>
-      <span>Google দিয়ে লগইন</span>
-    </button>
-    <div class="gl-err" id="glErr"></div>
-    <button class="gl-g" id="glChrome" type="button" style="display:none;height:46px;margin-top:10px"><span>Chrome-এ খুলুন</span></button>
-    <button class="gl-x" id="glX" type="button">বন্ধ করুন</button>
-  </div>
-</div>
-
-<main class="wrap" id="amView" hidden>
-  <button class="pv-back" type="button" id="amBack"><svg class="i"><use href="#arr"/></svg>Back</button>
-
-  <section class="am-wal">
-    <small>ওয়ালেট ব্যালেন্স</small>
-    <b>৳ <span id="amBal" style="display:inline;margin:0;font-size:inherit;color:inherit">0</span></b>
-    <span id="amWho">লগইন করা নেই</span>
-  </section>
-
-  <div class="am-guest" id="amGuest">
-    <h3>আগে লগইন করুন</h3>
-    <p>টাকা যোগ করতে Gmail দিয়ে সাইটে লগইন করতে হবে।</p>
-    <button class="btn" type="button" id="amLogin" style="max-width:260px;margin:14px auto 0">Google দিয়ে লগইন</button>
-  </div>
-
-  <div id="amForm" hidden>
-    <section class="pv-box">
-      <div class="pv-head"><span class="n">1</span><h2>টাকার পরিমাণ</h2></div>
-      <div class="pv-body">
-        <div class="am-chips" id="amChips">
-          <button class="am-chip" type="button" data-a="50">৳50</button><button class="am-chip" type="button" data-a="100">৳100</button><button class="am-chip" type="button" data-a="200">৳200</button>
-          <button class="am-chip" type="button" data-a="500">৳500</button><button class="am-chip" type="button" data-a="1000">৳1000</button><button class="am-chip" type="button" data-a="2000">৳2000</button>
-        </div>
-        <input class="inp" id="amAmt" type="text" inputmode="numeric" autocomplete="off" placeholder="অথবা নিজে লিখুন (সর্বনিম্ন ১০ টাকা)">
-      </div>
-    </section>
-
-    <section class="pv-box">
-      <div class="pv-head"><span class="n">2</span><h2>পেমেন্ট মেথড</h2></div>
-      <div class="pv-body">
-        <div class="am-meth"><button class="am-m on" type="button" data-m="bKash">বিকাশ</button><button class="am-m" type="button" data-m="Nagad">নগদ</button></div>
-        <div class="am-num"><div><small>এই নম্বরে Send Money করুন</small><b id="amNum">-</b></div><button class="am-cp" type="button" id="amCp">কপি</button></div>
-        <div class="am-steps">১) উপরের নম্বরে Send Money করুন। ২) নিচে TrxID লিখে জমা দিন। ৩) যাচাই হলেই ব্যালেন্সে টাকা যোগ হবে।</div>
-      </div>
-    </section>
-
-    <section class="pv-box">
-      <div class="pv-head"><span class="n">3</span><h2>Transaction ID</h2></div>
-      <div class="pv-body">
-        <label class="lbl" for="amTrx">পেমেন্টের TrxID</label>
-        <input class="inp" id="amTrx" type="text" autocomplete="off" placeholder="যেমন 8N7A6D5E4C" style="text-transform:uppercase">
-        <button class="btn" type="button" id="amSubmit">অ্যাড মানি রিকোয়েস্ট জমা দিন</button>
-      </div>
-    </section>
-
-    <section class="pv-box">
-      <div class="pv-head"><span class="n">4</span><h2>আপনার রিকোয়েস্ট</h2></div>
-      <div class="pv-body" id="amList"><div class="tr-empty" style="padding:24px">কোনো রিকোয়েস্ট নেই</div></div>
-    </section>
-  </div>
-</main>
-
-<script>
-/* ==========================================
-   GOOGLE LOGIN + WALLET (Add Money) + LIVE
-   ========================================== */
-(function(){
-  var DB=RG.db, OK='rickGamingManualOrdersV1', UK='rgUserCacheV1';
-  var AUTHDOMAIN='rick-biswas-80bcc.firebaseapp.com';
-  var SDK='https://www.gstatic.com/firebasejs/10.12.2/';
-  var U=null, bal=0, txs=[], sdkP=null, busy=false, es=[], amt=0, meth='bKash', authObj=null, loginBusy=false;
-  try{U=JSON.parse(localStorage.getItem(UK)||'null')}catch(e){}
-  function $(i){return document.getElementById(i)}
-  function enc(s){return encodeURIComponent(s)}
-  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function num(n){return Math.round((+n||0)*100)/100}
-  function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},2800)}
-  function localOrders(){try{return JSON.parse(localStorage.getItem(OK)||'[]')}catch(e){return[]}}
-
-  /* ---------- Firebase Auth SDK ---------- */
-  function getKey(){
-    var s=(RG.cfg&&RG.cfg.settings)||{}, k=String(window.FIREBASE_API_KEY||s.firebaseApiKey||'').trim();
-    if(k)return Promise.resolve(k);
-    return RG.fb('GET','site/cfg/settings/firebaseApiKey').then(function(v){return v?String(v).trim():''}).catch(function(){return ''});
-  }
-  function loadScript(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(new Error('sdk'))};document.head.appendChild(s)})}
-  function sdk(){
-    if(sdkP)return sdkP;
-    sdkP=getKey().then(function(k){
-      if(!k)throw new Error('nokey');
-      return loadScript(SDK+'firebase-app-compat.js').then(function(){return loadScript(SDK+'firebase-auth-compat.js')}).then(function(){
-        if(!firebase.apps.length)firebase.initializeApp({apiKey:k,authDomain:AUTHDOMAIN,projectId:'rick-biswas-80bcc',databaseURL:DB});
-        var a=firebase.auth();
-        a.onAuthStateChanged(onAuth);
-        authObj=a;
-        return a;
-      });
-    }).catch(function(e){sdkP=null;throw e});
-    return sdkP;
-  }
-
-  function onAuth(user){
-    if(user){
-      var nu={uid:user.uid,name:user.displayName||String(user.email||'User').split('@')[0],email:user.email||'',photo:user.photoURL||''};
-      var chg=!U||U.uid!==nu.uid;
-      U=nu;try{localStorage.setItem(UK,JSON.stringify(U))}catch(e){}
-      ensureUser();closeLogin();
-      if(chg||!es.length)startStreams();
-      syncOrders();
-    }else{
-      U=null;try{localStorage.removeItem(UK)}catch(e){}
-      stopStreams();bal=0;txs=[];
-    }
-    paint();
-  }
-  function ensureUser(){
-    var p='users/'+enc(U.uid), now=new Date().toISOString();
-    RG.fb('GET',p).then(function(u){
-      if(!u)return RG.fb('PUT',p,{name:U.name,email:U.email,photo:U.photo,balance:0,createdAt:now,lastLogin:now});
-      return RG.fb('PATCH',p,{name:U.name,email:U.email,photo:U.photo,lastLogin:now});
-    }).catch(function(){});
-  }
-
-  /* ---------- live streams (সেকেন্ডের মধ্যে আপডেট) ---------- */
-  function stream(path,cb){
-    var e;try{e=new EventSource(DB+'/'+path+'.json')}catch(x){return null}
-    function h(ev){try{cb(JSON.parse(ev.data))}catch(x){}}
-    e.addEventListener('put',h);e.addEventListener('patch',h);
-    return e;
-  }
-  function loadTx(){
-    if(!U)return;
-    RG.fb('GET','userTx/'+enc(U.uid)).then(function(o){
-      txs=Object.keys(o||{}).map(function(k){var t=o[k];if(t&&typeof t==='object'){t.id=t.id||k;return t}return null}).filter(Boolean)
-        .sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt)});
-      paintMoney();
-    }).catch(function(){});
-  }
-  function startStreams(){
-    stopStreams();if(!U)return;
-    var b=stream('users/'+enc(U.uid)+'/balance',function(d){if(d&&d.path==='/'){bal=num(d.data);paint()}});
-    var t=stream('userTx/'+enc(U.uid),function(){loadTx()});
-    es=[b,t].filter(Boolean);
-  }
-  function stopStreams(){es.forEach(function(e){try{e.close()}catch(x){}});es=[]}
-
-  /* ---------- অর্ডার সব ডিভাইসে (Gmail অনুযায়ী) ---------- */
-  function syncOrders(){
-    if(!U)return;
-    RG.fb('GET','userOrders/'+enc(U.uid)).then(function(ix){
-      var ids=Object.keys(ix||{}),have={};localOrders().forEach(function(o){have[o.id]=1});
-      ids.filter(function(i){return !have[i]}).forEach(function(i){
-        RG.fb('GET','orders/'+enc(i)).then(function(o){
-          if(!o)return;o.id=o.id||i;o.synced=1;
-          var a=localOrders();if(a.some(function(x){return x.id===o.id}))return;
-          a.push(o);a.sort(function(x,y){return new Date(x.createdAt)-new Date(y.createdAt)});
-          try{localStorage.setItem(OK,JSON.stringify(a))}catch(e){}
-          if(window.renderOrders)window.renderOrders();paint();
-        }).catch(function(){});
-      });
-    }).catch(function(){});
-  }
-
-  /* ---------- ব্যালেন্স পরিবর্তন (সেফ: ETag দিয়ে) ---------- */
-  RG.adjust=function(uid,delta){
-    var url=DB+'/users/'+enc(uid)+'/balance.json';
-    function read(){
-      return fetch(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}}).then(function(r){
-        var et=r.headers.get('ETag');return r.json().then(function(v){return{v:v,et:et}});
-      }).catch(function(){return fetch(url,{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){return{v:v,et:null}})});
-    }
-    function attempt(n){
-      return read().then(function(c){
-        var nv=num(num(c.v)+delta);
-        if(nv<0)throw new Error('low');
-        var h={'Content-Type':'application/json'};if(c.et)h['if-match']=c.et;
-        return fetch(url,{method:'PUT',headers:h,body:JSON.stringify(nv)}).then(function(r){
-          if(r.status===412&&n<6)return attempt(n+1);
-          if(!r.ok)throw new Error('http');
-          return nv;
-        });
-      });
-    }
-    return attempt(0);
-  };
-
-  /* ---------- লগইন মডাল ---------- */
-  function showLoginBox(msg,chrome){var m=$('glModal');m.classList.add('show');var e=$('glErr');if(msg){e.textContent=msg;e.classList.add('on')}else e.classList.remove('on');$('glGo').disabled=false;var c=$('glChrome');if(c)c.style.display=chrome?'flex':'none';document.body.style.overflow='hidden'}
-  /* লগইন চাপলেই সরাসরি Google অ্যাকাউন্ট বাছাইয়ের পপআপ — মাঝে কোনো ধাপ/লেখা নেই; শুধু সমস্যা হলে বক্স দেখাবে */
-  function openLogin(msg){if(msg){showLoginBox(msg);return}signIn()}
-  function closeLogin(){$('glModal').classList.remove('show');document.body.style.overflow=''}
-  function errText(e){
-    var c=(e&&(e.code||e.message))||'';
-    if(c==='nokey')return 'Google লগইন এখনো চালু করা হয়নি। অ্যাডমিন প্যানেল → সেটিংস → "Firebase Web API Key" বসিয়ে সেভ করুন।';
-    if(c==='auth/unauthorized-domain')return 'এই ডোমেইন Firebase → Authentication → Settings → Authorized domains-এ যোগ করুন।';
-    if(c==='auth/operation-not-allowed')return 'Firebase → Authentication → Sign-in method-এ Google চালু করুন।';
-    if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'লগইন বাতিল হয়েছে, আবার চেষ্টা করুন।';
-    if(c==='auth/network-request-failed'||c==='sdk')return 'ইন্টারনেট সংযোগ চেক করুন।';
-    return 'লগইন হয়নি, আবার চেষ্টা করুন। ('+esc(c)+')';
-  }
-  function inAppBrowser(){return /FBAN|FBAV|FB_IAB|Messenger|Instagram|Line\/|MicroMessenger|; wv\)/i.test(navigator.userAgent||'')}
-  function signIn(){
-    if(loginBusy)return;
-    if(inAppBrowser()){showLoginBox('এই ব্রাউজারে Google লগইন চলে না। Chrome-এ খুলুন।',true);return}
-    loginBusy=true;$('glErr').classList.remove('on');
-    function go(a){
-      var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-      return a.signInWithPopup(p).catch(function(e){
-        if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))return a.signInWithRedirect(p);
-        throw e;
-      });
-    }
-    /* SDK আগে থেকেই লোড থাকলে ক্লিকের সাথে সাথেই পপআপ খোলে (ব্লক হয় না) */
-    var pr;
-    if(authObj)pr=go(authObj);else{toast('একটু অপেক্ষা করুন…');pr=sdk().then(go)}
-    pr.then(function(){loginBusy=false},function(e){
-      loginBusy=false;var c=(e&&e.code)||'';
-      if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
-      showLoginBox(errText(e));
-    });
-  }
-  function logout(){
-    try{localStorage.removeItem(UK)}catch(e){}
-    var done=function(){location.hash='';location.reload()};
-    if(sdkP||U)sdk().then(function(a){return a.signOut()}).then(done,done);else done();
-  }
-  $('glGo').onclick=signIn;$('glX').onclick=closeLogin;
-  var _gc=$('glChrome');if(_gc)_gc.onclick=function(){var h=location.host+location.pathname+location.search+location.hash;if(/Android/i.test(navigator.userAgent))location.href='intent://'+h+'#Intent;scheme=https;package=com.android.chrome;end';else location.href='googlechromes://'+h};
-  $('glModal').addEventListener('click',function(e){if(e.target===this)closeLogin()});
-  $('amLogin').onclick=function(){openLogin()};
-
-  /* ---------- UI আপডেট ---------- */
-  function fmtBal(){return String(num(bal))}
-  function paint(){
-    if(window.setProfile)window.setProfile(U?{loggedIn:true,name:U.name,email:U.email,verified:true,balance:fmtBal(),orders:localOrders().length,codes:0,avatar:U.photo||''}:{});
-    var an=$('accName');if(an)an.textContent=U?'Hi, '+U.name:'Hi, Guest';
-    var am=$('accMail');if(am)am.textContent=U?U.email:'লগইন করে অর্ডার করুন';
-    var lo=$('accLo');if(lo){lo.querySelector('span').textContent=U?'Logout':'Login';lo.querySelector('use').setAttribute('href',U?'#a-power':'#a-in')}
-    if(U&&U.photo){var av=$('accAv');if(av&&!av.querySelector('img')){av.innerHTML='';var im=document.createElement('img');im.src=U.photo;im.alt='Profile';im.referrerPolicy='no-referrer';av.appendChild(im)}}
-    paintLight();paintMoney();
-    if(window.renderTransactions)window.renderTransactions(txs.map(function(t){return{number:t.trx,amount:t.amount,status:t.status}}));
-  }
-  function paintLight(){
-    document.querySelectorAll('a[id$="Buy"]').forEach(function(b){var t=U?'অর্ডার করুন':'Login';if(b.textContent!==t)b.textContent=t});
-    document.querySelectorAll('.hint.warnx').forEach(function(w){var d=U?'none':'flex';if(w.style.display!==d)w.style.display=d});
-    ['uid','wm','wl','lu','in'].forEach(function(p){
-      var r=$(p+'BalRow'),b=$(p+'Bal');if(!r||!b)return;
-      var d=U?'flex':'none';if(r.style.display!==d)r.style.display=d;
-      var t=num(bal).toFixed(2);if(b.textContent!==t)b.textContent=t;
-    });
-  }
-  setInterval(paintLight,400);
-
-  /* ---------- Add Money পেজ ---------- */
-  function payNum(m){var s=(RG.cfg&&RG.cfg.settings)||{},d=s.pay||'01620576948';return m==='Nagad'?(s.payNagad||d):(s.payBkash||d)}
-  function paintMoney(){
-    var v=$('amView');if(!v)return;
-    $('amBal').textContent=fmtBal();$('amWho').textContent=U?U.email:'লগইন করা নেই';
-    $('amGuest').hidden=!!U;$('amForm').hidden=!U;
-    $('amNum').textContent=payNum(meth);
-    var l=$('amList');if(!l)return;
-    if(!txs.length){l.innerHTML='<div class="tr-empty" style="padding:24px">কোনো রিকোয়েস্ট নেই</div>';return}
-    l.innerHTML=txs.slice(0,30).map(function(t){
-      var cls=t.status==='Pending'?'pending':(t.status==='Cancelled'?'cancelled':'');
-      var d=new Date(t.createdAt),ds=isNaN(d)?'':d.toLocaleDateString('en-GB')+' '+d.toLocaleTimeString('en-US');
-      return '<div class="am-it"><div><div class="a">৳'+esc(t.amount)+'</div><div class="m">'+esc(t.method)+' · '+esc(t.trx)+'<br>'+ds+'</div>'+(t.note?'<div class="n">💬 '+esc(t.note)+'</div>':'')+'</div><div class="s"><span class="or-st '+cls+'">'+esc(t.status)+'</span></div></div>';
-    }).join('');
-  }
-  function setAmt(n){amt=n;$('amAmt').value=n?String(n):'';document.querySelectorAll('#amChips .am-chip').forEach(function(c){c.classList.toggle('on',+c.dataset.a===n)})}
-  $('amChips').addEventListener('click',function(e){var c=e.target.closest('.am-chip');if(c)setAmt(+c.dataset.a)});
-  $('amAmt').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');amt=+this.value||0;document.querySelectorAll('#amChips .am-chip').forEach(function(c){c.classList.toggle('on',+c.dataset.a===amt)})});
-  document.querySelectorAll('.am-m').forEach(function(b){b.onclick=function(){meth=b.dataset.m;document.querySelectorAll('.am-m').forEach(function(x){x.classList.toggle('on',x===b)});$('amCp').textContent='কপি';paintMoney()}});
-  $('amCp').onclick=function(){var n=payNum(meth),b=this;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(n).then(function(){b.textContent='কপি হয়েছে'},function(){prompt('Copy:',n)});else prompt('Copy:',n)};
-  $('amSubmit').onclick=function(){
-    if(!U)return openLogin();
-    var trx=$('amTrx').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-    if(!(amt>=10))return toast('কমপক্ষে ১০ টাকা দিন');
-    if(trx.length<6)return toast('সঠিক TrxID দিন');
-    if(busy)return;busy=true;var btn=this;btn.disabled=true;
-    var id='AM'+Date.now().toString().slice(-9), now=new Date().toISOString();
-    RG.fb('GET','trxUsed/'+enc(trx)).then(function(x){
-      if(x)throw new Error('dup');
-      return RG.fb('PUT','trxUsed/'+enc(trx),{uid:U.uid,id:id});
-    }).then(function(){
-      var rec={id:id,uid:U.uid,name:U.name,email:U.email,amount:amt,method:meth,trx:trx,status:'Pending',createdAt:now};
-      return Promise.all([RG.fb('PUT','moneyReqs/'+enc(id),rec),RG.fb('PUT','userTx/'+enc(U.uid)+'/'+enc(id),rec)]);
-    }).then(function(){
-      toast('রিকোয়েস্ট জমা হয়েছে — যাচাই হলে ব্যালেন্সে যোগ হবে ✓');
-      $('amTrx').value='';setAmt(0);loadTx();
-    }).catch(function(e){toast(e&&e.message==='dup'?'এই TrxID আগেই ব্যবহার হয়েছে':'জমা হয়নি, আবার চেষ্টা করুন')})
-      .then(function(){busy=false;btn.disabled=false});
-  };
-  $('amBack').onclick=function(){if(history.length>1)history.back();else location.hash=''};
-
-  function route(){
-    var on=location.hash==='#add-money',v=$('amView');
-    v.hidden=!on;
-    if(on){
-      $('homeView').hidden=true;$('siteFooter').hidden=true;
-      var p=$('accPanel');p.classList.remove('show');p.setAttribute('aria-hidden','true');document.body.style.overflow='';
-      var nl=document.querySelectorAll('nav.nav a');if(nl[0])nl[0].classList.remove('on');
-      paintMoney();window.scrollTo(0,0);
-    }
-  }
-  window.addEventListener('hashchange',function(){route()});
-  route();
-
-  /* ---------- ক্লিক ইন্টারসেপ্ট (লগইন ছাড়া অর্ডার/অ্যাড মানি বন্ধ) ---------- */
-  function goAdd(){if(!U)return openLogin();location.hash='add-money'}
-  function walletBuy(o){
-    if(busy)return;
-    if(!confirm(o.package+'\n৳'+o.price+' ওয়ালেট থেকে কাটা হবে। নিশ্চিত?'))return;
-    busy=true;
-    RG.adjust(U.uid,-o.price).then(function(){
-      var a=localOrders(),id='RG'+Date.now().toString().slice(-8);
-      var ord={id:id,package:o.package,price:o.price,uid:o.uid,fields:o.fields||undefined,method:'Wallet',trx:'WALLET',status:'Pending',createdAt:new Date().toISOString(),email:U.email,ownerUid:U.uid};
-      a.push(ord);try{localStorage.setItem(OK,JSON.stringify(a))}catch(e){}
-      RG.sendOrder(ord);api.onOrder(ord);
-      if(!ord.fields&&window.rgNameFor)setTimeout(function(){window.rgNameFor(ord.id,ord.uid)},2500);
-      if(window.renderOrders)window.renderOrders();
-      location.hash='my-orders';toast('অর্ডার জমা হয়েছে — ওয়ালেট থেকে ৳'+o.price+' কাটা হয়েছে ✓');
-    }).catch(function(e){
-      if(e&&e.message==='low'){toast('ব্যালেন্স কম — আগে টাকা যোগ করুন');setTimeout(goAdd,900)}
-      else toast('অর্ডার হয়নি, আবার চেষ্টা করুন');
-    }).then(function(){busy=false});
-  }
-  window.addEventListener('click',function(e){
-    var t=e.target;if(!t||!t.closest)return;
-    function stop(){e.preventDefault();e.stopImmediatePropagation()}
-    if(t.closest('.wallet')){stop();goAdd();return}
-    if(t.closest('#acAdd,.nav a.add,.acc-it[data-go="addmoney"]')){stop();goAdd();return}
-    if(t.closest('#accLo,#acLogout')){stop();if(U)logout();else openLogin();return}
-    var b=t.closest('a[id$="Buy"],#cxGo');
-    if(!b)return;
-    if(!U){stop();openLogin();return}
-    var view=b.closest('main'),po=view&&view.querySelector('.po.on');
-    if(!po||po.dataset.pay!=='Wallet Pay')return; /* Instant Pay: আগের ম্যানুয়াল পেমেন্ট */
-    stop();
-    if(b.id==='cxGo'){
-      var chosen=view.querySelector('#cxPkGrid .pk.on');
-      if(!chosen)return toast('আগে একটি প্যাকেজ সিলেক্ট করুন');
-      var c=RG.findCard(decodeURIComponent((/^#c-(.+)$/.exec(location.hash)||[])[1]||''));if(!c)return;
-      var fs=(Array.isArray(c.fields)&&c.fields.length)?c.fields.filter(Boolean):[{l:c.label||'এখানে গেমের আইডি কোড দিন',t:'number',r:1}],vals=[];
-      for(var i=0;i<fs.length;i++){var ip=document.getElementById('cxF'+i),v=ip?ip.value.trim():'';if(fs[i].r&&!v){toast('"'+fs[i].l+'" দিন');if(ip)ip.focus();return}vals.push({l:fs[i].l||'',v:v,t:fs[i].t||'text'})}
-      var f1=vals.filter(function(x){return x.v})[0];
-      return walletBuy({package:chosen.dataset.name,price:+chosen.dataset.price||0,uid:f1?f1.v:'-',fields:vals});
-    }
-    var ch=view.querySelector('.pk.on'),inp=view.querySelector('input[id$="Inp"],#uid');
-    if(!ch)return toast('আগে একটি প্যাকেজ সিলেক্ট করুন');
-    var uid=inp?inp.value.trim():'';if(uid.length<6){toast('সঠিক প্লেয়ার আইডি দিন');if(inp)inp.focus();return}
-    walletBuy({package:ch.dataset.name,price:+ch.dataset.price||0,uid:uid});
-  },true);
-
-  var api=window.RGAuth={
-    user:function(){return U},
-    open:openLogin,
-    onOrder:function(o){if(U&&o)RG.fb('PUT','userOrders/'+enc(U.uid)+'/'+enc(o.id),true).catch(function(){})}
-  };
-
-  /* শুরুতে: ক্যাশ থেকে সাথে সাথে UI, তারপর SDK দিয়ে সেশন যাচাই */
-  if(U){startStreams();loadTx()}
-  paint();
-  sdk().catch(function(){});
-})();
-</script>
 
 <script>
 /* GLOBAL PACKAGE SELECTION GUARD
