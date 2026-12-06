@@ -1758,7 +1758,7 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     var cc=(c||RG.cfg); if(cc&&(!cc.home||!Array.isArray(cc.home.sections)||!cc.home.sections.length))cc.home=RG.defaultHome(); var h=cc.home, root=document.getElementById('homeCards');RG.fixTitles(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
     var im=(c||RG.cfg).images||{};
-    var sig=JSON.stringify(h);
+    var sig=JSON.stringify({home:h,images:im});
     /* বিল্ট-ইন কার্ডের নাম প্রোডাক্ট পেজের টাইটেলেও বসবে */
     h.sections.forEach(function(s){(s.cards||[]).forEach(function(cd){
       var bi=cd&&cd.b&&RG.builtins[cd.id]; if(!bi||!cd.name)return;
@@ -3651,13 +3651,24 @@ select.ad-search{appearance:auto}
     snapshot.v=Date.now();S.cfg.v=snapshot.v;
     var job=cfgSaveQueue.catch(function(){}).then(function(){
       return RG.fb('PATCH','site',{cfg:RG.encCfg(snapshot),v:snapshot.v}).then(function(){
-        if(S.cfg&&S.cfg.v===snapshot.v){
-          try{localStorage.setItem(RG.key,JSON.stringify(snapshot))}catch(e){}
-          RG.cfg=snapshot;RG.applyAll(snapshot,false);
-        }
-        S.err=null;toast(msg||'সেভ হয়েছে ✓');return true;
+        return Promise.all([RG.fb('GET','site/v'),RG.fb('GET','site/cfg')]).then(function(check){
+          var saved=RG.decCfg(check[1]||{});
+          if(Number(check[0])!==Number(snapshot.v)||Number(saved.v)!==Number(snapshot.v)){
+            var e=new Error('verify');e.verify=true;throw e;
+          }
+          if(S.cfg&&S.cfg.v===snapshot.v){
+            S.cfg=saved;
+            try{localStorage.setItem(RG.key,JSON.stringify(saved))}catch(e){}
+            RG.cfg=saved;RG.applyAll(saved,false);
+          }
+          S.err=null;toast(msg||'সেভ হয়েছে ✓');return true;
+        });
       });
-    }).catch(function(e){toast(errMsg(e));return false});
+    }).catch(function(e){
+      if(e&&e.verify)toast('ডাটাবেসে সেভ যাচাই করা যায়নি — রিফ্রেশ করে আবার দেখুন');
+      else toast(errMsg(e));
+      return false;
+    });
     cfgSaveQueue=job.then(function(){},function(){});
     return job;
   }
@@ -3915,7 +3926,13 @@ select.ad-search{appearance:auto}
         if(url)S.cfg.images[o]=url;else delete S.cfg.images[o];
         S.dirty=true;return saveCfg(url?'ছবি বদলে গেছে ✓':'ছবি রিসেট হয়েছে').then(render);
       }
-      c.img=url;dirty();render();toast(url?'ছবি বসেছে — "সেভ করুন" চাপুন':'ছবি রিসেট — "সেভ করুন" চাপুন');
+      c.img=url;
+      S.cfg.home=JSON.parse(JSON.stringify(H));
+      S.dirty=true;
+      return saveCfg(url?'কার্ডের ছবি সেভ হয়েছে — সাইটে লাইভ ✓':'কার্ডের ছবি রিসেট হয়েছে ✓').then(function(ok){
+        if(ok){S.homeDirty=false;S.home=JSON.parse(JSON.stringify(S.cfg.home||H));}
+        render();
+      });
     }
     $('#adCardFile').onchange=function(e){
       var f=e.target.files[0];if(!f||!pendingCard)return;var l=loc(pendingCard);if(!l)return;toast('আপলোড হচ্ছে…');
@@ -3992,10 +4009,7 @@ select.ad-search{appearance:auto}
     lockOn('m:'+id);if(a==='del')lockOn('d:m:'+id);
     var ta=root.querySelector('textarea[data-mnote="'+id.replace(/"/g,'')+'"]'),note=ta?ta.value.trim():(r.note||'');
     var prev=r.status,amt=+r.amount||0,p=Promise.resolve();
-    if(a!=='del'){
-      if(a==='Completed'&&prev!=='Completed')p=RG.adjust(r.uid,amt);
-      else if(a!=='Completed'&&prev==='Completed')p=RG.adjust(r.uid,-amt);
-    }
+    if(a!=='del')p=RG.setMoneyRequestStatus(r.uid,id,a,amt,prev);
     p.then(function(){
       if(a==='del')return Promise.all([RG.fb('DELETE','moneyReqs/'+enc(id)),RG.fb('DELETE','userTx/'+enc(r.uid)+'/'+enc(id))]);
       var patch={status:a,note:note||null,updatedAt:new Date().toISOString()};
@@ -4422,7 +4436,7 @@ select.ad-search{appearance:auto}
       U=nu;try{localStorage.setItem(UK,JSON.stringify(U))}catch(e){}
       ensureUser();closeLogin();
       if(chg||!es.length)startStreams();
-      syncOrders();
+      syncOrders();recoverWalletOrders();
     }else{
       U=null;try{localStorage.removeItem(UK)}catch(e){}
       stopStreams();bal=0;txs=[];
@@ -4494,6 +4508,65 @@ select.ad-search{appearance:auto}
           if(r.status===412&&n<6)return attempt(n+1);
           if(!r.ok)throw new Error('http');
           return nv;
+        });
+      });
+    }
+    return attempt(0);
+  };
+
+  /* Add-money status + balance একসাথে user node-এ conditional write:
+     একই request আবার Complete/Pending করলে balance দ্বিতীয়বার বদলাবে না। */
+  RG.setMoneyRequestStatus=function(uid,id,nextStatus,amount,knownPrev){
+    var url=DB+'/users/'+enc(uid)+'.json';
+    function attempt(n){
+      return fetch(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}}).then(function(r){
+        if(!r.ok)throw new Error('user-read');
+        var et=r.headers.get('ETag');
+        return r.json().then(function(user){
+          if(!user||typeof user!=='object')throw new Error('user-missing');
+          user.walletRequestStates=user.walletRequestStates||{};
+          var old=user.walletRequestStates[id]||knownPrev||'Pending';
+          var was=old==='Completed'?num(amount):0;
+          var will=nextStatus==='Completed'?num(amount):0;
+          var delta=num(will-was), balance=num(user.balance);
+          if(balance+delta<0)throw new Error('low');
+          user.balance=num(balance+delta);
+          user.walletRequestStates[id]=nextStatus;
+          var headers={'Content-Type':'application/json'};
+          if(et)headers['if-match']=et;
+          return fetch(url,{method:'PUT',headers:headers,body:JSON.stringify(user)}).then(function(w){
+            if(w.status===412&&n<8)return attempt(n+1);
+            if(!w.ok)throw new Error('user-write');
+            return user.balance;
+          });
+        });
+      });
+    }
+    return attempt(0);
+  };
+
+  /* ওয়ালেট অর্ডারের debit ও recovery payload একই conditional user write-এ রাখা হয় */
+  RG.createWalletOrder=function(uid,order){
+    var url=DB+'/users/'+enc(uid)+'.json';
+    function attempt(n){
+      return fetch(url,{cache:'no-store',headers:{'X-Firebase-ETag':'true'}}).then(function(r){
+        if(!r.ok)throw new Error('user-read');
+        var et=r.headers.get('ETag');
+        return r.json().then(function(user){
+          if(!user||typeof user!=='object')throw new Error('user-missing');
+          user.walletOrders=user.walletOrders||{};
+          if(user.walletOrders[order.id])return user.walletOrders[order.id];
+          var balance=num(user.balance),price=num(order.price);
+          if(balance<price)throw new Error('low');
+          user.balance=num(balance-price);
+          user.walletOrders[order.id]=order;
+          var headers={'Content-Type':'application/json'};
+          if(et)headers['if-match']=et;
+          return fetch(url,{method:'PUT',headers:headers,body:JSON.stringify(user)}).then(function(w){
+            if(w.status===412&&n<8)return attempt(n+1);
+            if(!w.ok)throw new Error('user-write');
+            return order;
+          });
         });
       });
     }
@@ -4623,21 +4696,38 @@ select.ad-search{appearance:auto}
 
   /* ---------- ক্লিক ইন্টারসেপ্ট (লগইন ছাড়া অর্ডার/অ্যাড মানি বন্ধ) ---------- */
   function goAdd(){if(!U)return openLogin();location.hash='add-money'}
+  function persistWalletOrder(ord){
+    var a=localOrders();
+    if(!a.some(function(x){return x.id===ord.id})){a.push(ord);a.sort(function(x,y){return new Date(x.createdAt)-new Date(y.createdAt)});try{localStorage.setItem(OK,JSON.stringify(a))}catch(e){}}
+    return Promise.all([
+      RG.fb('PUT','orders/'+enc(ord.id),ord),
+      RG.fb('PUT','userOrders/'+enc(ord.ownerUid)+'/'+enc(ord.id),true)
+    ]).then(function(){if(window.renderOrders)window.renderOrders();paint()});
+  }
+  function recoverWalletOrders(){
+    if(!U)return;
+    RG.fb('GET','users/'+enc(U.uid)+'/walletOrders').then(function(list){
+      Object.keys(list||{}).forEach(function(id){
+        var ord=list[id];if(!ord||!ord.id)return;
+        persistWalletOrder(ord).catch(function(){});
+      });
+    }).catch(function(){});
+  }
   function walletBuy(o){
     if(busy)return;
     if(!confirm(o.package+'\n৳'+o.price+' ওয়ালেট থেকে কাটা হবে। নিশ্চিত?'))return;
     busy=true;
-    RG.adjust(U.uid,-o.price).then(function(){
-      var a=localOrders(),id='RG'+Date.now().toString().slice(-8);
-      var ord={id:id,package:o.package,price:o.price,uid:o.uid,fields:o.fields||undefined,method:'Wallet',trx:'WALLET',status:'Pending',createdAt:new Date().toISOString(),email:U.email,ownerUid:U.uid};
-      a.push(ord);try{localStorage.setItem(OK,JSON.stringify(a))}catch(e){}
-      RG.sendOrder(ord);api.onOrder(ord);
-      if(!ord.fields&&window.rgNameFor)setTimeout(function(){window.rgNameFor(ord.id,ord.uid)},2500);
-      if(window.renderOrders)window.renderOrders();
-      location.hash='my-orders';toast('অর্ডার জমা হয়েছে — ওয়ালেট থেকে ৳'+o.price+' কাটা হয়েছে ✓');
+    var id='RG'+Date.now().toString().slice(-8)+Math.random().toString(36).slice(2,5);
+    var ord={id:id,package:o.package,price:o.price,uid:o.uid,fields:o.fields||undefined,method:'Wallet',trx:'WALLET',status:'Pending',createdAt:new Date().toISOString(),email:U.email,ownerUid:U.uid};
+    RG.createWalletOrder(U.uid,ord).then(function(saved){
+      return persistWalletOrder(saved).then(function(){
+        if(!saved.fields&&window.rgNameFor)setTimeout(function(){window.rgNameFor(saved.id,saved.uid)},2500);
+        api.onOrder(saved);location.hash='my-orders';
+        toast('অর্ডার জমা হয়েছে — ওয়ালেট থেকে ৳'+saved.price+' কাটা হয়েছে ✓');
+      });
     }).catch(function(e){
       if(e&&e.message==='low'){toast('ব্যালেন্স কম — আগে টাকা যোগ করুন');setTimeout(goAdd,900)}
-      else toast('অর্ডার হয়নি, আবার চেষ্টা করুন');
+      else toast('অর্ডার সেভ যাচাই করা যায়নি। রিফ্রেশ করলে অর্ডার পুনরুদ্ধার হবে।');
     }).then(function(){busy=false});
   }
   window.addEventListener('click',function(e){
@@ -4674,7 +4764,7 @@ select.ad-search{appearance:auto}
   };
 
   /* শুরুতে: ক্যাশ থেকে সাথে সাথে UI, তারপর SDK দিয়ে সেশন যাচাই */
-  if(U){startStreams();loadTx()}
+  if(U){startStreams();loadTx();recoverWalletOrders()}
   paint();
   sdk().catch(function(){});
 })();
