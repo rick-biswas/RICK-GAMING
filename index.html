@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="Main logo.jpg">
 <meta property="og:image" content="Main logo.jpg">
 <title>Nickname</title>
+<script>try{var __g=JSON.parse(localStorage.getItem('rgGoogleUser')||'null');if(__g&&__g.uid)window.RG_USER=__g;}catch(e){}</script>
 <script>
 // =======================================================
 // INSTANT CONFIG LOADER & CACHE-BUSTER (Render Live Update)
@@ -2304,13 +2305,21 @@ setInterval(fetchFreshAccountConfig, 15000);
   };
   var LOGIN_URL = '#';
   var LOGOUT_URL = '#';
+  function syncUser(){
+    var g = window.RG_USER;
+    USER.loggedIn = !!g;
+    USER.name = g ? (g.name || String(g.email||'').split('@')[0]) : '';
+    USER.email = g ? (g.email||'') : '';
+    USER.avatar = g ? (g.avatar||'') : '';
+  }
+  syncUser();
 
   var panel = document.getElementById('accPanel');
   var navLinks = [].slice.call(document.querySelectorAll('nav.nav a'));
   var navHome = navLinks[0], navAcc = navLinks[4];
 
   // ইউজার তথ্য বসানো
-  (function render(){
+  function render(){
     var n = USER.name ? USER.name.trim() : '';
     document.getElementById('accName').textContent = USER.loggedIn && n ? 'Hi, ' + n : 'Hi, Guest';
     document.getElementById('accMail').textContent = USER.loggedIn && USER.email ? USER.email : 'লগইন করে অর্ডার করুন';
@@ -2319,15 +2328,21 @@ setInterval(fetchFreshAccountConfig, 15000);
       box.innerHTML = '';
       var im = document.createElement('img'); im.src = USER.avatar; im.alt = 'Profile';
       box.appendChild(im);
+    } else {
+      var box0 = document.getElementById('accAv');
+      if (box0.querySelector('img')) box0.innerHTML = '<svg class="i"><use href="#user"/></svg>';
     }
     var lo = document.getElementById('accLo');
     lo.querySelector('span').textContent = USER.loggedIn ? 'Logout' : 'Login';
     lo.querySelector('use').setAttribute('href', USER.loggedIn ? '#a-power' : '#a-in');
     lo.onclick = function(){
+      if (window.rgLogin) { USER.loggedIn ? window.rgLogout() : window.rgLogin(); return; }
       var u = USER.loggedIn ? LOGOUT_URL : LOGIN_URL;
       if (u && u !== '#') location.href = u;
     };
-  })();
+  }
+  render();
+  window.addEventListener('rg-auth', function(){ syncUser(); render(); });
 
   function setNav(open){
     if (!navHome || !navAcc) return;
@@ -2384,8 +2399,9 @@ setInterval(fetchFreshAccountConfig, 15000);
 // ==========================================
 (function(){
   // লগইন সিস্টেম যুক্ত করলে এটা true করে দিন
-  var isLoggedIn=false;
+  var isLoggedIn=!!window.RG_USER;
   var LOGIN_URL='#';
+  window.addEventListener('rg-auth',function(){isLoggedIn=!!window.RG_USER;upd();});
 
   var home=document.getElementById('homeView'), ff=document.getElementById('ffView'), foot=document.getElementById('siteFooter');
   var sel={name:'',price:0,pay:'Wallet Pay'};
@@ -2442,7 +2458,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     pn.innerHTML='<svg class="i"><use href="#chk"/></svg>আইডি: '+uid;
   };
   buy.addEventListener('click',function(e){
-    if(!isLoggedIn){ if(LOGIN_URL==='#')e.preventDefault(); return; }
+    if(!isLoggedIn){ e.preventDefault(); e.stopPropagation(); if(window.rgLogin)window.rgLogin(); return; }
     e.preventDefault();
     var uid=document.getElementById('uid').value.trim();
     if(!sel.name){toast('আগে একটি রিচার্জ প্যাকেজ সিলেক্ট করুন');return;}
@@ -2458,8 +2474,9 @@ setInterval(fetchFreshAccountConfig, 15000);
 // ==========================================
 (function(){
   // লগইন সিস্টেম যুক্ত করলে এটা true করে দিন
-  var isLoggedIn=false;
+  var isLoggedIn=!!window.RG_USER;
   var LOGIN_URL='#';
+  window.addEventListener('rg-auth',function(){isLoggedIn=!!window.RG_USER;upd();});
 
   var BALANCE=0;          // ইউজারের ওয়ালেট ব্যালেন্স (ব্যাকএন্ড থেকে বসান)
   var HOWTO_URL='#';      // "কিভাবে অর্ডার করবেন?" ভিডিও/গাইডের লিংক
@@ -2526,7 +2543,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     pn.innerHTML='<svg class="i"><use href="#chk"/></svg>আইডি: '+uid;
   };
   buy.addEventListener('click',function(e){
-    if(!isLoggedIn){ if(LOGIN_URL==='#')e.preventDefault(); return; }
+    if(!isLoggedIn){ e.preventDefault(); e.stopPropagation(); if(window.rgLogin)window.rgLogin(); return; }
     e.preventDefault();
     var uid=inp.value.trim();
     if(!sel.name){toast('আগে একটি রিচার্জ প্যাকেজ সিলেক্ট করুন');return;}
@@ -2541,8 +2558,9 @@ setInterval(fetchFreshAccountConfig, 15000);
 // ==========================================
 (function(){
   // লগইন সিস্টেম যুক্ত করলে এটা true করে দিন
-  var isLoggedIn=false;
+  var isLoggedIn=!!window.RG_USER;
   var LOGIN_URL='#';
+  window.addEventListener('rg-auth',function(){isLoggedIn=!!window.RG_USER;upd();});
 
   var BALANCE=0;          // ইউজারের ওয়ালেট ব্যালেন্স (ব্যাকএন্ড থেকে বসান)
   var HOWTO_URL='#';      // "কিভাবে অর্ডার করবেন?" ভিডিও/গাইডের লিংক
@@ -2609,7 +2627,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     pn.innerHTML='<svg class="i"><use href="#chk"/></svg>আইডি: '+uid;
   };
   buy.addEventListener('click',function(e){
-    if(!isLoggedIn){ if(LOGIN_URL==='#')e.preventDefault(); return; }
+    if(!isLoggedIn){ e.preventDefault(); e.stopPropagation(); if(window.rgLogin)window.rgLogin(); return; }
     e.preventDefault();
     var uid=inp.value.trim();
     if(!sel.name){toast('আগে একটি রিচার্জ প্যাকেজ সিলেক্ট করুন');return;}
@@ -2624,8 +2642,9 @@ setInterval(fetchFreshAccountConfig, 15000);
 // ==========================================
 (function(){
   // লগইন সিস্টেম যুক্ত করলে এটা true করে দিন
-  var isLoggedIn=false;
+  var isLoggedIn=!!window.RG_USER;
   var LOGIN_URL='#';
+  window.addEventListener('rg-auth',function(){isLoggedIn=!!window.RG_USER;upd();});
 
   var BALANCE=0;          // ইউজারের ওয়ালেট ব্যালেন্স (ব্যাকএন্ড থেকে বসান)
   var HOWTO_URL='#';      // "কিভাবে অর্ডার করবেন?" ভিডিও/গাইডের লিংক
@@ -2692,7 +2711,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     pn.innerHTML='<svg class="i"><use href="#chk"/></svg>আইডি: '+uid;
   };
   buy.addEventListener('click',function(e){
-    if(!isLoggedIn){ if(LOGIN_URL==='#')e.preventDefault(); return; }
+    if(!isLoggedIn){ e.preventDefault(); e.stopPropagation(); if(window.rgLogin)window.rgLogin(); return; }
     e.preventDefault();
     var uid=inp.value.trim();
     if(!sel.name){toast('আগে একটি রিচার্জ প্যাকেজ সিলেক্ট করুন');return;}
@@ -2707,8 +2726,9 @@ setInterval(fetchFreshAccountConfig, 15000);
 // ==========================================
 (function(){
   // লগইন সিস্টেম যুক্ত করলে এটা true করে দিন
-  var isLoggedIn=false;
+  var isLoggedIn=!!window.RG_USER;
   var LOGIN_URL='#';
+  window.addEventListener('rg-auth',function(){isLoggedIn=!!window.RG_USER;upd();});
 
   var BALANCE=0;          // ইউজারের ওয়ালেট ব্যালেন্স (ব্যাকএন্ড থেকে বসান)
   var HOWTO_URL='#';      // "কিভাবে অর্ডার করবেন?" ভিডিও/গাইডের লিংক
@@ -2775,7 +2795,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     pn.innerHTML='<svg class="i"><use href="#chk"/></svg>আইডি: '+uid;
   };
   buy.addEventListener('click',function(e){
-    if(!isLoggedIn){ if(LOGIN_URL==='#')e.preventDefault(); return; }
+    if(!isLoggedIn){ e.preventDefault(); e.stopPropagation(); if(window.rgLogin)window.rgLogin(); return; }
     e.preventDefault();
     var uid=inp.value.trim();
     if(!sel.name){toast('আগে একটি রিচার্জ প্যাকেজ সিলেক্ট করুন');return;}
@@ -2790,8 +2810,9 @@ setInterval(fetchFreshAccountConfig, 15000);
 // ==========================================
 (function(){
   // লগইন সিস্টেম যুক্ত করলে এটা true করে দিন
-  var isLoggedIn=false;
+  var isLoggedIn=!!window.RG_USER;
   var LOGIN_URL='#';
+  window.addEventListener('rg-auth',function(){isLoggedIn=!!window.RG_USER;upd();});
 
   var BALANCE=0;          // ইউজারের ওয়ালেট ব্যালেন্স (ব্যাকএন্ড থেকে বসান)
   var HOWTO_URL='#';      // "কিভাবে অর্ডার করবেন?" ভিডিও/গাইডের লিংক
@@ -2858,7 +2879,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     pn.innerHTML='<svg class="i"><use href="#chk"/></svg>আইডি: '+uid;
   };
   buy.addEventListener('click',function(e){
-    if(!isLoggedIn){ if(LOGIN_URL==='#')e.preventDefault(); return; }
+    if(!isLoggedIn){ e.preventDefault(); e.stopPropagation(); if(window.rgLogin)window.rgLogin(); return; }
     e.preventDefault();
     var uid=inp.value.trim();
     if(!sel.name){toast('আগে একটি রিচার্জ প্যাকেজ সিলেক্ট করুন');return;}
@@ -3470,6 +3491,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   });
   document.getElementById('cxGo').addEventListener('click',function(e){
     e.preventDefault();
+    if(!window.RG_USER){ if(window.rgLogin)window.rgLogin(); return; }
     var c=RG.findCard(decodeURIComponent((/^#c-(.+)$/.exec(location.hash)||[])[1]||''));if(!c)return;
     var chosen=grid.querySelector('.pk.on');
     if(!chosen){alert('আগে একটি প্যাকেজ সিলেক্ট করুন');return}
@@ -4079,6 +4101,109 @@ select.ad-search{appearance:auto}
     b.classList.add('on');
   }
   document.addEventListener('click',choose,true);
+})();
+</script>
+
+<script>
+// ==========================================
+// GMAIL (GOOGLE) LOGIN — Firebase Authentication
+// শুধু Gmail দিয়ে লগইন। অন্য কোনো লগইন নেই।
+// ==========================================
+(function(){
+  // ▼▼ শুধু এই apiKey টা বসান: Firebase Console → Project settings → General → Your apps (Web) → apiKey ▼▼
+  var FIREBASE_CONFIG = {
+    apiKey: '',
+    authDomain: 'rick-biswas-80bcc.firebaseapp.com',
+    projectId: 'rick-biswas-80bcc'
+  };
+  // ▲▲ ----------------------------------------------------------------------------------------- ▲▲
+
+  var KEY = 'rgGoogleUser', SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var auth = null, loading = null;
+  function $(id){ return document.getElementById(id); }
+  var small = document.querySelector('#avBtn .av-inner'), defSmall = small ? small.innerHTML : '';
+  var big = $('acAvatar'), defBig = big ? big.innerHTML : '';
+
+  function toast(m){
+    var t = $('toast'); if (!t) return;
+    t.textContent = m; t.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(function(){ t.classList.remove('show'); }, 2800);
+  }
+  function load(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = res; s.onerror = function(){ rej({code:'load-failed'}); };
+      document.head.appendChild(s);
+    });
+  }
+  function sdk(){
+    if (loading) return loading;
+    loading = load(SDK + 'firebase-app-compat.js')
+      .then(function(){ return load(SDK + 'firebase-auth-compat.js'); })
+      .then(function(){
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        auth = firebase.auth();
+        return auth;
+      });
+    loading.catch(function(){ loading = null; });
+    return loading;
+  }
+
+  function paint(){
+    var u = window.RG_USER;
+    if (typeof window.setProfile === 'function') {
+      window.setProfile(u ? {loggedIn:true, name:u.name || String(u.email||'').split('@')[0], email:u.email, verified:true, avatar:u.avatar} : {});
+    }
+    if (!u) {
+      if (small) small.innerHTML = defSmall;
+      if (big) big.innerHTML = defBig;
+    }
+  }
+  function apply(u){
+    if (u) {
+      window.RG_USER = {uid:u.uid, name:u.displayName || '', email:u.email || '', avatar:u.photoURL || ''};
+      try { localStorage.setItem(KEY, JSON.stringify(window.RG_USER)); } catch(e){}
+    } else {
+      window.RG_USER = null;
+      try { localStorage.removeItem(KEY); } catch(e){}
+    }
+    paint();
+    window.dispatchEvent(new Event('rg-auth'));
+  }
+
+  window.rgLogin = function(){
+    if (window.RG_USER) return;
+    if (!FIREBASE_CONFIG.apiKey) { toast('Gmail লগইন চালু করতে Firebase apiKey বসাতে হবে'); return; }
+    sdk().then(function(a){
+      var p = new firebase.auth.GoogleAuthProvider();
+      p.setCustomParameters({prompt:'select_account'});
+      return a.signInWithPopup(p).catch(function(e){
+        var c = e && e.code;
+        if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') return a.signInWithRedirect(p);
+        throw e;
+      });
+    }).catch(function(e){
+      var c = e && e.code;
+      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
+      if (c === 'auth/unauthorized-domain') toast('এই সাইটের ডোমেইন Firebase → Authentication → Authorized domains-এ যোগ করুন');
+      else if (c === 'auth/operation-not-allowed') toast('Firebase-এ Google Sign-in চালু করুন');
+      else if (c === 'auth/network-request-failed' || c === 'load-failed') toast('ইন্টারনেট চেক করে আবার চেষ্টা করুন');
+      else toast('লগইন হয়নি, আবার চেষ্টা করুন');
+    });
+  };
+  window.rgLogout = function(){
+    if (auth) auth.signOut().then(function(){ toast('লগআউট হয়েছে'); }, function(){ toast('লগআউট হয়নি, আবার চেষ্টা করুন'); });
+    else { apply(null); toast('লগআউট হয়েছে'); }
+  };
+
+  // আগের সেশন (ক্যাশ) দেখানো, তারপর Firebase থেকে আসল অবস্থা মেলানো
+  paint();
+  if (FIREBASE_CONFIG.apiKey) {
+    sdk().then(function(a){
+      a.getRedirectResult().catch(function(){});
+      a.onAuthStateChanged(apply);
+    }).catch(function(){});
+  }
 })();
 </script>
 
