@@ -802,6 +802,8 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
 .ac-mi.out{color:#b42318}
 .ac-mi.out .mi{background:#fee4e2;color:#b42318}
 </style>
+<style id="rgMaskCss">html.rg-wait img{opacity:0!important}img{transition:opacity .22s ease}</style>
+<script>document.documentElement.classList.add('rg-wait');setTimeout(function(){document.documentElement.classList.remove('rg-wait')},6000);</script>
 </head>
 <body>
 
@@ -1645,6 +1647,21 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
   var DB='https://rick-biswas-80bcc-default-rtdb.firebaseio.com';
   var RG=window.RG={key:KEY,db:DB,cfg:{},grids:{uidPkGrid:'UID Topup (BD)',inPkGrid:'Indonesia Server',pkGrid:'FF Likes',wmPkGrid:'Weekly / Monthly',wlPkGrid:'Weekly Lite',luPkGrid:'Level Up Pass'}};
   try{RG.cfg=JSON.parse(localStorage.getItem(KEY)||'null')||{}}catch(e){}
+  /* ছবি বড় হলে localStorage ভরে যায় — তাই IndexedDB-তেও কপি রাখা হয় (ঝলকানি ও দেরি বন্ধ করতে) */
+  var IDB={
+    open:function(){return new Promise(function(ok,no){try{var r=indexedDB.open('rgsite',1);r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}}catch(e){no(e)}})},
+    get:function(){return IDB.open().then(function(d){return new Promise(function(ok){var t=d.transaction('kv').objectStore('kv').get(KEY);t.onsuccess=function(){ok(t.result||null)};t.onerror=function(){ok(null)}})}).catch(function(){return null})},
+    set:function(v){return IDB.open().then(function(d){d.transaction('kv','readwrite').objectStore('kv').put(v,KEY)}).catch(function(){})}
+  };
+  RG.cacheCfg=function(c){
+    try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){try{localStorage.removeItem(KEY)}catch(x){}}
+    IDB.set(c);
+  };
+  /* ছবি ঠিকঠাক বসে গেলে ঝাপসা/ডিফল্ট ছবির আড়াল সরাও */
+  RG.ready=function(){
+    if(RG._ready)return;RG._ready=true;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){document.documentElement.classList.remove('rg-wait')})});
+  };
   function q(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 
   /* Firebase REST helper: RG.fb('GET'|'PUT'|'PATCH'|'DELETE', 'path', body) */
@@ -1813,11 +1830,11 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
       if(v==null||(RG.cfg&&RG.cfg.v===v))return;
       return RG.fb('GET','site/cfg').then(function(c){
         if(!c||typeof c!=='object')return;RG.decCfg(c);
-        try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}
+        RG.cacheCfg(c);
         RG.cfg=c;
         RG.applyAll(c,false);
       });
-    }).catch(function(){}).then(function(){RG._pulling=false});
+    }).catch(function(){}).then(function(){RG._pulling=false;RG.ready()});
   };
 
   /* কাস্টমারের নিজের ফোনে সেভ করা অর্ডার (localStorage) ঠিকঠাক আপডেট করার হেল্পার */
@@ -1847,7 +1864,18 @@ html,body,.pk,.po,.btn,.pay,.q,.card,.nav a,.pv-back{touch-action:manipulation}
     });
   };
   RG.applyAll(null,false);
-  document.addEventListener('DOMContentLoaded',function(){RG.applyAll(null,false);RG.pull();RG.syncStatus(true)});
+  document.addEventListener('DOMContentLoaded',function(){
+    RG.applyAll(null,false);
+    if(RG.cfg&&RG.cfg.v)RG.ready();            /* সেভ করা কনফিগ আছে — সঙ্গে সঙ্গে দেখাও */
+    else IDB.get().then(function(c){            /* localStorage-এ না থাকলে IndexedDB থেকে */
+      if(c&&c.v&&!(RG.cfg&&RG.cfg.v)){RG.cfg=c;RG.applyAll(c,false);RG.ready()}
+    });
+    RG.pull();RG.syncStatus(true);
+  });
+  /* অ্যাপে ফিরে এলে/নেট ফিরলে সঙ্গে সঙ্গে আপডেট আনো */
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){RG.pull();RG.syncStatus(false)}});
+  window.addEventListener('focus',function(){RG.pull()});
+  window.addEventListener('online',function(){RG.pull();RG.syncStatus(true)});
   window.addEventListener('hashchange',function(){RG.syncStatus(true)});
   setInterval(function(){RG.pull();RG.syncStatus(false)},2000);
 })();
@@ -3631,7 +3659,7 @@ select.ad-search{appearance:auto}
   function saveCfg(msg){
     S.cfg.v=Date.now();
     return RG.fb('PATCH','site',{cfg:RG.encCfg(S.cfg),v:S.cfg.v}).then(function(){
-      try{localStorage.setItem(RG.key,JSON.stringify(S.cfg))}catch(e){}
+      RG.cacheCfg(S.cfg);
       RG.cfg=S.cfg;RG.applyAll(S.cfg,false);S.err=null;toast(msg||'সেভ হয়েছে ✓');return true;
     }).catch(function(e){toast(errMsg(e));return false});
   }
