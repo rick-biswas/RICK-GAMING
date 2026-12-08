@@ -4845,6 +4845,7 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
 .pg-etoast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);right:10px;z-index:100000;max-width:min(78vw,340px);display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:6px;background:rgba(200,40,50,.94);color:#fff;font-size:14px;line-height:1.5;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.3);animation:pgin .25s ease}
 .pg-etoast svg{flex:none;width:20px;height:20px;margin-top:1px}
 .pg-etoast.out{opacity:0;transition:opacity .35s}
+.pg-etoast.ok{background:rgba(22,150,80,.95)}
 @keyframes pgin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 </style>
 
@@ -5124,31 +5125,24 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
   /* ---------------- orders (shared) ---------------- */
   function readOrders(){try{return JSON.parse(localStorage.getItem(window.rgOrdKey())||'[]')||[]}catch(e){return[]}}
   function nameCache(){try{return JSON.parse(localStorage.getItem('rgNameCacheV1')||'{}')}catch(e){return{}}}
-  function makeOrder(c,method,trx,extra,noSend){
+  function makeOrder(c,method,trx,extra){
     var u=user(),o={id:'RG'+Date.now().toString().slice(-8),package:c.package,price:c.amount,uid:String(c.uid||'-'),method:method,trx:trx,status:'Pending',createdAt:new Date().toISOString(),owner:u?u.uid:'',email:u?(u.email||''):''};
     if(c.fields)o.fields=c.fields;else{var nm=nameCache()[o.uid];if(nm)o.name=nm}
     if(extra)Object.keys(extra).forEach(function(k){o[k]=extra[k]});
     var a=readOrders();a.push(o);
     try{localStorage.setItem(window.rgOrdKey(),JSON.stringify(a))}catch(e){}
-    if(!noSend&&window.RG&&RG.sendOrder)RG.sendOrder(o);
+    if(window.RG&&RG.sendOrder)RG.sendOrder(o);
     if(window.renderOrders)window.renderOrders();
     return o;
   }
 
   /* ---------------- verify TrxID (bKash / Nagad Send Money) ---------------- */
-  function removeLocalOrder(id){
-    var a=readOrders().filter(function(x){return x.id!==id});
-    try{localStorage.setItem(window.rgOrdKey(),JSON.stringify(a))}catch(e){}
-    if(window.renderOrders)window.renderOrders();
-  }
-  function trxUsedLocally(trx){
-    var f=function(x){return String(x&&x.trx||'').toUpperCase()===trx};
-    return readOrders().some(f)||readTx().some(f);
-  }
-  function pgErr(msg){
+  function pgErr(msg,ok){
     var old=document.querySelector('.pg-etoast');if(old)old.remove();
-    var d=document.createElement('div');d.className='pg-etoast';
-    d.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v5M12 16.2v.3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><span></span>';
+    var d=document.createElement('div');d.className='pg-etoast'+(ok?' ok':'');
+    d.innerHTML=ok
+      ?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>'
+      :'<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v5M12 16.2v.3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><span></span>';
     d.lastChild.textContent=msg;document.body.appendChild(d);
     setTimeout(function(){d.classList.add('out')},3200);setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d)},3650);
   }
@@ -5158,11 +5152,14 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
     if(on&&!s){s=document.createElement('div');s.className='pg-spin';s.innerHTML='<i></i>';g.appendChild(s)}
     if(!on&&s)s.remove();
   }
-  var NOTFOUND='ট্রানজেকশন আইডি পাওয়া যায়নি। কয়েক মিনিট পর আবার চেষ্টা করুন।';
+  /* এই ফোনে/অ্যাকাউন্টে আগে দেওয়া TrxID কিনা */
+  function trxUsedLocally(trx){
+    var f=function(x){return String(x&&x.trx||'').toUpperCase()===trx};
+    return readOrders().some(f)||readTx().some(f);
+  }
   /* ---------------- verify TrxID (bKash / Nagad Send Money) ----------------
-     নতুন TrxID দিয়ে "ভেরিফাই" চাপলেই অর্ডার (বা Add Money অনুরোধ) সঙ্গে সঙ্গে Pending হয়ে যায়
-     (My Orders-এ তখনই দেখা যায়), আর স্পিনারের পর "পাওয়া যায়নি" মেসেজ আসে।
-     আগে ব্যবহার হওয়া TrxID হলে অর্ডার হয় না — স্পিনারের পর "আগেই ব্যবহার করা হয়েছে" মেসেজ আসে। */
+     নতুন TrxID  → স্পিনারের পর অর্ডার (বা Add Money অনুরোধ) সঙ্গে সঙ্গে Pending হয়ে My Orders / My Transaction-এ চলে যায়।
+     আগে ব্যবহার হওয়া TrxID → স্পিনারের পর "আগেই ব্যবহার করা হয়েছে" লাল মেসেজ, কোনো অর্ডার হয় না। */
   function verify(){
     var inp=$('pgTrx'),b=$('pgVerify'),c=CTX,m=CUR;
     var trx=((inp&&inp.value)||'').trim().toUpperCase().replace(/\s+/g,'');
@@ -5172,32 +5169,28 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
     if(!c||b.disabled)return;
     b.disabled=true;busy(true);
     var t0=Date.now(),DUP='এই ট্রানজেকশন আইডি আগেই ব্যবহার করা হয়েছে';
-    function finish(fn){setTimeout(function(){busy(false);b.disabled=false;fn()},Math.max(0,3000-(Date.now()-t0)))}
-    /* এই ফোনে/অ্যাকাউন্টে আগেই দেওয়া TrxID — সঙ্গে সঙ্গে ধরা পড়ে */
-    if(trxUsedLocally(trx)){finish(function(){pgErr(DUP)});return}
-    var used='used/'+enc(trx),stamp=new Date().toISOString(),isAm=c.type==='addmoney',rec;
-    /* সঙ্গে সঙ্গে Pending: আগে ফোনে সেভ + My Orders-এ দেখানো, সার্ভারে যায় নিচের চেকের পর */
-    if(isAm){
-      rec={id:'AM'+Date.now().toString().slice(-8),uid:u.uid,name:u.name||'',email:u.email||'',amount:c.amount,method:m,trx:trx,status:'Pending',createdAt:stamp};
-      cacheTx(rec);
-    }else rec=makeOrder(c,m,trx,null,true);
-    function rollback(){
-      if(isAm){try{localStorage.setItem(txKey(),JSON.stringify(readTx().filter(function(x){return x.id!==rec.id})))}catch(e){}}
-      else removeLocalOrder(rec.id);
-    }
+    function finish(min,fn){setTimeout(function(){busy(false);b.disabled=false;fn()},Math.max(0,min-(Date.now()-t0)))}
+    if(trxUsedLocally(trx)){finish(2500,function(){pgErr(DUP)});return}
+    var used='used/'+enc(trx),stamp=new Date().toISOString(),usedSet=false,isAm=c.type==='addmoney';
     RG.fb('GET',used).then(function(x){
       if(x)throw {dup:1};
       return RG.fb('PUT',used,{t:isAm?'am':'order',uid:u.uid,at:stamp});
     }).then(function(){
-      if(isAm)return RG.fb('PUT','addmoney/'+enc(u.uid)+'/'+rec.id,rec);
-      RG.sendOrder(rec);
+      usedSet=true;
+      if(isAm){
+        var rec={id:'AM'+Date.now().toString().slice(-8),uid:u.uid,name:u.name||'',email:u.email||'',amount:c.amount,method:m,trx:trx,status:'Pending',createdAt:stamp};
+        return RG.fb('PUT','addmoney/'+enc(u.uid)+'/'+rec.id,rec).then(function(){cacheTx(rec);return rec});
+      }
+      return makeOrder(c,m,trx);
     }).then(function(){
-      finish(function(){pgErr(NOTFOUND)});
+      clearCtx();
+      finish(1000,function(){
+        pgErr('অর্ডার Pending হয়েছে',true);
+        go(isAm?'my-transaction':'my-orders');
+      });
     }).catch(function(e){
-      if(e&&e.dup){rollback();finish(function(){pgErr(DUP)});return}
-      if(isAm){rollback();finish(function(){pgErr('ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন')});return}
-      RG.sendOrder(rec);                       /* নেট সমস্যা হলেও অর্ডার Pending থাকে, পরে নিজে সার্ভারে চলে যাবে */
-      finish(function(){pgErr(NOTFOUND)});
+      if(usedSet&&!(e&&e.dup))RG.fb('DELETE',used).catch(function(){});
+      finish(e&&e.dup?2500:1000,function(){pgErr(e&&e.dup?DUP:'ইন্টারনেট সংযোগ চেক করে আবার চেষ্টা করুন')});
     });
   }
 
