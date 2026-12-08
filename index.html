@@ -4686,7 +4686,7 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
 .pg-verify:disabled{opacity:.65}
 
 /* ===== Payment pages v3 — TryShop স্টাইল ===== */
-#pgView{min-height:100vh;background:#f3f7ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 0c6 10 18 10 28 0M0 28c10-6 10-18 0-28M56 28c-10 6-10 18 0 28M28 56c-6-10-18-10-28 0' fill='none' stroke='%23dfe8f7' stroke-width='1.2'/%3E%3C/svg%3E")}
+#pgView{min-height:100vh;background:#f3f7ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M28 0c6 10 18 10 28 0M0 28c10-6 10-18 0-28M56 28c-10 6-10 18 0 28M28 56c-6-10-18-10-28 0' fill='none' stroke='%23e4ecf8' stroke-width='1'/%3E%3C/svg%3E")}
 .pg-body{padding:18px 14px 46px;max-width:520px;margin:0 auto}
 .pg-hero{background:none;border:0;box-shadow:none;padding:4px 0 20px;margin-bottom:0}
 .pg-logo{width:96px;height:96px;border:3px solid #fff;box-shadow:0 0 0 2px #dbe8ff,0 12px 26px -12px rgba(37,99,235,.6);font-size:30px}
@@ -4737,6 +4737,51 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
 .pg-steps b{font-size:17px}
 .pg-cp{margin-top:8px;padding:8px 15px;border-radius:9px;background:var(--d);color:#fff;font-size:15px}
 .pg-verify{height:56px;font-size:17px}
+
+/* ===== Payment pages v4 — TryShop-এর মাপ অনুযায়ী ===== */
+#pgView{background-color:#f1f6ff}
+#pgView .pg-bar .pg-ic{display:none}
+#pgView .pg-bar{padding-left:20px;padding-bottom:13px}
+#pgView .pg-bar b{font-size:16.5px}
+.pg-body{padding:16px 25px 46px}
+.pg-tbar{display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 14px;margin-bottom:12px;border-radius:14px;background:rgba(249,251,255,.92)}
+.pg-tbar button{border:0;background:none;width:34px;height:34px;display:grid;place-items:center;color:#64748b;cursor:pointer;padding:0}
+.pg-tbar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.pg-tbar.lg{margin-bottom:30px}
+/* list page */
+.pg-hero{padding:0 0 36px}
+.pg-logo{width:94px;height:94px;border:3px solid #fff;box-shadow:0 0 0 2px #dbe8ff,0 10px 22px -12px rgba(37,99,235,.55)}
+.pg-logo img{padding:5px}
+.pg-site{margin-top:22px;font-size:21px}
+.pg-sec{height:36px;margin:0 0 28px;font-size:14px;font-weight:400}
+.pg-grid{gap:22px 24px;margin-bottom:28px}
+.pg-m{height:65px;border-radius:12px}
+.pg-m .pg-mimg{height:36px;max-width:76%}
+/* method page */
+.pg-brand{padding:11px 14px!important;border-radius:28px;margin-bottom:12px}
+.pg-brand .pg-mimg.big{height:40px;max-width:60%}
+.pg-mer{gap:16px;padding:10px 14px}
+.pg-mer .pg-logo{width:56px;height:56px;border-width:2px;box-shadow:0 0 0 1px #e1e8f5}
+.pg-mer .pg-logo img{padding:3px}
+.pg-mer b{font-size:19px}
+.pg-amt2{font-size:21px;padding:13px 15px}
+.pg-guide{padding:16px 16px 18px}
+.pg-ban{padding:8px 8px 0;border-radius:14px}
+.pg-tiles{gap:5px}
+.pg-tile{justify-content:flex-start;gap:4px;padding:6px 2px 5px;border-radius:11px}
+.pg-tile i{width:38px;height:38px}
+.pg-tile i svg{width:26px;height:26px}
+.pg-tile em{font-size:9px;white-space:nowrap;padding:3px 0;letter-spacing:-.1px}
+.pg-bbar{padding:6px 0 8px}
+.pg-bbar .pill{font-size:12.5px;padding:4px 13px 4px 5px}
+.pg-bbar .pill svg{width:24px;height:24px}
+.pg-guide h3{margin:16px 0 10px;font-size:18px;font-weight:600}
+.pg-trx{height:48px}
+.pg-steps{margin-top:6px}
+.pg-steps li{font-size:14px;padding:12px 0 12px 22px}
+.pg-steps li:before{top:20px;width:8px;height:8px}
+.pg-steps b{font-size:16px}
+.pg-cp{padding:6px 13px;font-size:14px}
 </style>
 
 <!-- ================= ADD MONEY PAGE ================= -->
@@ -4924,6 +4969,10 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
     return '<img class="pg-mimg'+(cls?' '+cls:'')+'" src="'+esc(src)+'" data-o="'+f+'" alt="'+t+'" onload="this.style.display=\'\';var n=this.nextElementSibling;if(n)n.style.display=\'none\'" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'\'"><span class="'+w+'" style="display:none">'+t+'</span>';
   }
   function titleOf(c){return c.type==='addmoney'?'Add Money':(c.package||'Order')}
+  function tbar(k){
+    var l=k==='home'?'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M13.500 8l-4 4 4 4"/></svg>';
+    return '<div class="pg-tbar'+(k==='home'?' lg':'')+'"><button type="button" data-tb="back" aria-label="Back">'+l+'</button><button type="button" data-tb="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
+  }
   var LIST_INFO='';
   window.rgPayRefresh=function(){
     if(location.hash!=='#pay'||!CTX||$('pgView').hidden)return;
@@ -4937,8 +4986,8 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
       :'<div class="pg-note"><div class="pg-nt"><svg viewBox="0 0 48 48"><path d="M6 20l22-10v28L6 28z" fill="#fff"/><path d="M28 10l6-3v34l-6-3z" fill="#e11d2e"/><rect x="8" y="26" width="9" height="12" rx="3" fill="#e11d2e"/><path d="M38 17l6-4M38 24h7M38 31l6 4" stroke="#ffd84a" stroke-width="3" stroke-linecap="round"/></svg><span>গুরুত্বপূর্ণ তথ্য</span></div>'
       +'<p>কারো ট্রানজেকশন বসানোর পরে যদি <mark>টাকা অ্যাড না হয়</mark> তাহলে দ্রুত সাপোর্টে যোগাযোগ করুন।</p>'
       +'<a href="#" data-link="telegram-channel">সাপোর্টে যোগাযোগ করুন</a></div>';
-    $('pgBody').innerHTML=
-      '<div class="pg-card pg-hero">'+logoHtml()+'<h2 class="pg-site" data-site-name>…</h2>'
+    $('pgBody').innerHTML=tbar('home')
+      +'<div class="pg-card pg-hero">'+logoHtml()+'<h2 class="pg-site" data-site-name>…</h2>'
       +'</div>'
       +'<div class="pg-sec">মোবাইল ব্যাংকিং</div>'
       +'<div class="pg-grid">'
@@ -4970,7 +5019,7 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
     var mark=mImg(m,'big');
     var chips=banner();
     $('pgBody').innerHTML=
-      '<div class="pg-card pg-brand">'+mark+'</div>'
+      tbar('back')+'<div class="pg-card pg-brand">'+mark+'</div>'
       +'<div class="pg-card pg-mer">'+logoHtml()+'<b data-site-name>…</b></div>'
       +'<div class="pg-card pg-amt2">৳ '+fmt(c.amount)+'</div>'
       +'<div class="pg-guide" style="--c:'+M.c+';--d:'+M.d+'">'
@@ -4992,6 +5041,8 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
   }
 
   $('pgBody').addEventListener('click',function(e){
+    var tb=e.target.closest('[data-tb]');
+    if(tb){(tb.getAttribute('data-tb')==='x'?$('pgClose'):$('pgBack')).click();return}
     var m=e.target.closest('[data-m]');
     if(m){go(m.getAttribute('data-m')==='Nagad'?'pay-nagad':'pay-bkash');return}
     var cp=e.target.closest('[data-cp]');
