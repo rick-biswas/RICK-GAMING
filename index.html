@@ -3205,6 +3205,45 @@ setInterval(fetchFreshAccountConfig, 15000);
   var API_URL='https://auraffxserverinfocheckerapi.onrender.com/api/player?uid=';
   var TIMEOUT_MS=60000; // Render সার্ভার ঘুমিয়ে থাকলে প্রথমবার দেরি হতে পারে
 
+  /* ===== UID চেক দ্রুত করার ব্যবস্থা =====
+     ১) সাইট খুললেই API সার্ভার জাগিয়ে রাখা হয় (Render ঘুমিয়ে থাকলে ৩০-৫০ সেকেন্ড লাগত)
+     ২) UID ৮+ ডিজিট লিখলেই আগেভাগে ব্যাকগ্রাউন্ডে চেক শুরু হয়
+     ৩) একই UID আবার চেক করলে সাথে সাথে রেজাল্ট (১০ মিনিট ক্যাশ)
+     ৪) নেট/সার্ভার ফেল করলে নিজে থেকে আবার চেষ্টা করে */
+  var PL_TTL=10*60*1000, PL_MEM={}, PL_FLY={};
+  function warmApi(){ try{ fetch(API_URL.split('/api/')[0]+'/',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
+  warmApi();
+  setInterval(function(){ if(!document.hidden) warmApi(); },9*60*1000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) warmApi(); });
+  function plLoad(uid){
+    var m=PL_MEM[uid]; if(m&&Date.now()-m.t<PL_TTL) return m.d;
+    try{ var r=JSON.parse(localStorage.getItem('rgPl_'+uid)||'null'); if(r&&Date.now()-r.t<PL_TTL){ PL_MEM[uid]=r; return r.d; } }catch(e){}
+    return null;
+  }
+  function plSave(uid,d){
+    var r={t:Date.now(),d:d}; PL_MEM[uid]=r;
+    try{ localStorage.setItem('rgPl_'+uid,JSON.stringify(r)); }catch(e){
+      try{ Object.keys(localStorage).forEach(function(k){ if(k.indexOf('rgPl_')===0) localStorage.removeItem(k); }); localStorage.setItem('rgPl_'+uid,JSON.stringify(r)); }catch(x){}
+    }
+  }
+  function plAttempt(uid,n){
+    var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var tm=setTimeout(function(){ if(ctrl) ctrl.abort(); },n===0?45000:25000);
+    return fetch(API_URL+encodeURIComponent(uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+      .then(function(d){ clearTimeout(tm); return d; },function(e){
+        clearTimeout(tm);
+        if(n>=2) throw e;
+        return new Promise(function(ok){ setTimeout(ok,700); }).then(function(){ return plAttempt(uid,n+1); });
+      });
+  }
+  function getPlayer(uid){
+    var c=plLoad(uid); if(c) return Promise.resolve(c);
+    if(PL_FLY[uid]) return PL_FLY[uid];
+    var p=plAttempt(uid,0).then(function(d){ delete PL_FLY[uid]; if(pickName(d)) plSave(uid,d); return d; },function(e){ delete PL_FLY[uid]; throw e; });
+    PL_FLY[uid]=p; return p;
+  }
+
   // প্রতিটি প্রোডাক্ট পেজের: [চেক বাটন, আইডি ইনপুট, রেজাল্ট বক্স]
   var PAGES=[
     ['chkBtn','uid','pname'],
@@ -3388,7 +3427,9 @@ setInterval(fetchFreshAccountConfig, 15000);
     var btn=document.getElementById(ids[0]), inp=document.getElementById(ids[1]), box=document.getElementById(ids[2]);
     if(!btn||!inp||!box) return;
     var token=0, isUc=(ids[0]==='ucChk'), LBL=isUc?'আপনার গেম আইডির ইনফো চেক করুন':LABEL, NODATA='এই আইডির কোন ডাটা নাই';
-    inp.addEventListener('input',function(){ token++; btn.disabled=false; btn.textContent=LBL; if(isUc) clearDetail(box); });
+    var pft; inp.addEventListener('input',function(){ token++; btn.disabled=false; btn.textContent=LBL; if(isUc) clearDetail(box);
+      clearTimeout(pft); var v=inp.value.trim(); if(/^\d{8,12}$/.test(v)) pft=setTimeout(function(){ getPlayer(v).catch(function(){}); },700); });
+    inp.addEventListener('focus',warmApi);
     btn.onclick=function(){
       var uid=inp.value.trim(), my=++token;
       if(uid.length<6){ show(box,'err','সঠিক প্লেয়ার আইডি দিন','warn'); return; }
@@ -3397,8 +3438,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       if(ids[0]==='ucChk') showLoading(box);
       var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
       var to=setTimeout(function(){ if(ctrl) ctrl.abort(); },TIMEOUT_MS);
-      fetch(API_URL+encodeURIComponent(uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
-        .then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+      getPlayer(uid)
         .then(function(d){
           if(my!==token) return;
           var name=pickName(d);
@@ -3711,7 +3751,7 @@ select.ad-search{appearance:auto}
   var AUTH='rgAdminAuthV2';
   var root=document.getElementById('adRoot'), toastEl=document.getElementById('adToast'), tt, pendingImg=null, pendingCard=null;
   var S={tab:'dash',filter:'All',q:'',grid:'uidPkGrid',first:null,orders:[],cfg:{},pk:{},touched:{},sig:'',dirty:false,err:null,busy:false};
-  var IMGS=[['Main logo.jpg','সাইটের লোগো'],['Banner 1.jpg','হোম ব্যানার ১'],['Banner 2.jpg','হোম ব্যানার ২'],['Banner 3.jpg','হোম ব্যানার ৩'],['FF LIKES.jpg','FF Likes কার্ড'],['UID TOPUP (BD).jpg','UID Topup (BD) কার্ড'],['WEEKLYMONTHLY.jpg','Weekly/Monthly কার্ড'],['WEEKLY LITE.jpg','Weekly Lite কার্ড'],['LEVEL UP PASS.jpg','Level Up Pass কার্ড'],['INDONESIA SERVER.jpg','Indonesia Server কার্ড'],['uid checker.jpg','UID Checker কার্ড'],['Notification.jpg','নোটিফিকেশন ছবি'],['wallet.jpg','Wallet Pay আইকন'],['andmoney.jpg','Instant Pay আইকন']];
+  var IMGS=[['Main logo.jpg','সাইটের লোগো'],['Banner 1.jpg','হোম ব্যানার ১'],['Banner 2.jpg','হোম ব্যানার ২'],['Banner 3.jpg','হোম ব্যানার ৩'],['FF LIKES.jpg','FF Likes কার্ড'],['UID TOPUP (BD).jpg','UID Topup (BD) কার্ড'],['WEEKLYMONTHLY.jpg','Weekly/Monthly কার্ড'],['WEEKLY LITE.jpg','Weekly Lite কার্ড'],['LEVEL UP PASS.jpg','Level Up Pass কার্ড'],['INDONESIA SERVER.jpg','Indonesia Server কার্ড'],['uid checker.jpg','UID Checker কার্ড'],['Notification.jpg','নোটিফিকেশন ছবি'],['wallet.jpg','Wallet Pay আইকন'],['andmoney.jpg','Instant Pay আইকন'],['bkash.png','বিকাশ লোগো (পেমেন্ট পেজ)'],['nagad.png','নগদ লোগো (পেমেন্ট পেজ)']];
   var RULES='{\n  "rules": {\n    ".read": true,\n    ".write": true\n  }\n}';
 
   function $(s,r){return (r||document).querySelector(s)}
@@ -4591,9 +4631,13 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
 .pg-ic{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;font-size:19px;cursor:pointer}
 .pg-body{padding:12px 12px 40px}
 .pg-card{background:#fff;border:1px solid #e3e9f4;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 8px 20px -14px rgba(15,23,42,.4)}
-.pg-hero{text-align:center;padding:22px 16px}
-.pg-logo{position:relative;width:78px;height:78px;margin:0 auto;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border:3px solid #dbe8ff;display:grid;place-items:center;color:#fff;font-size:30px;font-weight:800}
-.pg-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pg-hero{text-align:center;padding:26px 16px 22px}
+.pg-logo{position:relative;width:128px;height:128px;margin:0 auto;border-radius:50%;overflow:hidden;background:#fff;border:3px solid #dbe8ff;box-shadow:0 10px 24px -12px rgba(37,99,235,.55);display:grid;place-items:center;color:#2563eb;font-size:34px;font-weight:800}
+.pg-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:12px;background:#fff}
+.pg-mer .pg-logo img{padding:5px}
+.pg-mimg{display:block;width:auto;max-width:78%;height:46px;object-fit:contain;margin:0 auto}
+.pg-mimg.big{height:54px}
+.pg-m .pg-mimg{height:40px;max-width:80%}
 .pg-site{margin-top:12px;font-size:17px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#334155}
 .pg-amt{margin-top:12px;display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:9px 26px;border-radius:14px;background:#eff6ff;border:1px solid #cfe0ff}
 .pg-amt small{font-size:12px;color:#64748b;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4613,7 +4657,7 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
 .pg-info a{display:inline-block;padding:9px 16px;border-radius:99px;background:#1d4ed8;color:#fff;font-size:13px;font-weight:700}
 .pg-brand{text-align:center;padding:14px}
 .pg-mer{display:flex;align-items:center;gap:12px;padding:12px 14px}
-.pg-mer .pg-logo{width:42px;height:42px;font-size:17px;border-width:2px;margin:0}
+.pg-mer .pg-logo{width:52px;height:52px;font-size:20px;border-width:2px;margin:0;flex:none;box-shadow:none}
 .pg-mer b{font-size:16px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#1e293b}
 .pg-amt2{font-size:24px;font-weight:800;color:#1e293b;padding:12px 16px}
 .pg-guide{--c:#c2186a;--d:#9e0b3f;background:var(--c);border-radius:16px;padding:14px 14px 18px;color:#fff;margin-bottom:12px;box-shadow:0 12px 24px -14px rgba(0,0,0,.5)}
@@ -4815,6 +4859,10 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
     var n=(document.title||'N').trim().charAt(0).toUpperCase();
     return '<div class="pg-logo">'+esc(n)+'<img src="Main logo.jpg" alt="" data-site-logo onerror="this.style.display=\'none\'"></div>';
   }
+  function mImg(m,cls){
+    var f=m==='Nagad'?'nagad.png':'bkash.png',t=m==='Nagad'?'নগদ':'bKash',w=m==='Nagad'?'ng-w':'bk-w';
+    return '<img class="pg-mimg'+(cls?' '+cls:'')+'" src="'+f+'" alt="'+t+'" onload="this.style.display=\'\';var n=this.nextElementSibling;if(n)n.style.display=\'none\'" onerror="this.style.display=\'none\';var n=this.nextElementSibling;if(n)n.style.display=\'\'"><span class="'+w+'" style="display:none">'+t+'</span>';
+  }
   function titleOf(c){return c.type==='addmoney'?'Add Money':(c.package||'Order')}
   function renderList(){
     var c=CTX;
@@ -4823,8 +4871,8 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
       +'<div class="pg-amt"><small>'+esc(titleOf(c))+'</small><b>৳ '+fmt(c.amount)+'</b></div></div>'
       +'<div class="pg-sec">মোবাইল ব্যাংকিং</div>'
       +'<div class="pg-grid">'
-        +'<button type="button" class="pg-m bk" data-m="bKash"><span class="bk-w">bKash</span><small>Send Money</small></button>'
-        +'<button type="button" class="pg-m ng" data-m="Nagad"><span class="ng-w">নগদ</span><small>Send Money</small></button>'
+        +'<button type="button" class="pg-m bk" data-m="bKash">'+mImg('bKash')+'<small>Send Money</small></button>'
+        +'<button type="button" class="pg-m ng" data-m="Nagad">'+mImg('Nagad')+'<small>Send Money</small></button>'
       +'</div>'
       +'<div class="pg-info"><i><svg class="i"><use href="#info"/></svg></i><div><b>গুরুত্বপূর্ণ তথ্য</b>'
       +'<p>ট্রানজেকশন আইডি বসানোর পরেও টাকা অ্যাড না হলে দ্রুত সাপোর্টে যোগাযোগ করুন। আমাদের সাপোর্ট টিম আপনার পাশে আছে।</p>'
@@ -4839,7 +4887,7 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
   }
   function renderMethod(m){
     CUR=m;var c=CTX,M=METHODS[m],num=numberFor(m);
-    var mark=m==='bKash'?'<span class="bk-w">bKash</span>':'<span class="ng-w">নগদ</span>';
+    var mark=mImg(m,'big');
     var chips=[['Send Money','arr',1],['Mobile Recharge','phone',0],['Cash Out','wal',0],['Payment','bag',0]].map(function(x){
       return '<div class="pg-chip'+(x[2]?' on':'')+'"><svg class="i"><use href="#'+x[1]+'"/></svg>'+x[0]+'</div>';
     }).join('');
