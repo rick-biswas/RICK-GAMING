@@ -4248,7 +4248,7 @@ select.ad-search{appearance:auto}
       +(list.length?list.map(function(x){
         return '<div class="ad-card"><div class="ad-ord-h"><b>Order #'+esc(x.id)+'</b><span class="ad-st '+esc(x.status)+'">'+esc(x.status)+'</span></div>'
         +'<div class="ad-row"><span>Package</span><b>'+esc(x.package)+'</b></div><div class="ad-row"><span>Price</span><b>'+money(x.price)+'</b></div>'
-        +(x.fields&&x.fields.length?x.fields.map(function(f){return '<div class="ad-row"><span>'+esc(f.l)+'</span><b data-copy="'+esc(f.v)+'" style="cursor:pointer">'+esc(f.v||'-')+'</b></div>'}).join(''):'<div class="ad-row"><span>Player UID</span><b class="ad-pnm">'+(x.name?esc(x.name):'<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>')+'</b><b>'+esc(x.uid)+'</b></div>')+(x.method==='Wallet Pay'?'<div class="ad-row"><span>Payment</span><b>Wallet Pay (ব্যালেন্স থেকে কাটা)'+(x.refunded?' · ফেরত দেওয়া হয়েছে':'')+'</b></div>':'<div class="ad-row"><span>'+esc(x.method)+' TrxID</span><b>'+esc(x.trx)+'</b></div>')
+        +(x.fields&&x.fields.length?x.fields.map(function(f){return '<div class="ad-row"><span>'+esc(f.l)+'</span><b data-copy="'+esc(f.v)+'" style="cursor:pointer">'+esc(f.v||'-')+'</b></div>'}).join(''):'<div class="ad-row"><span>Player UID</span><b class="ad-pnm">'+(x.name?esc(x.name):(NMF[x.uid]?'<i data-nmretry="'+esc(x.uid)+'" style="font-weight:600;color:#b45309;cursor:pointer">নাম আসেনি — চাপুন, আবার চেষ্টা</i>':'<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>'))+'</b><b>'+esc(x.uid)+'</b></div>')+(x.method==='Wallet Pay'?'<div class="ad-row"><span>Payment</span><b>Wallet Pay (ব্যালেন্স থেকে কাটা)'+(x.refunded?' · ফেরত দেওয়া হয়েছে':'')+'</b></div>':'<div class="ad-row"><span>'+esc(x.method)+' TrxID</span><b>'+esc(x.trx)+'</b></div>')
         +'<div class="ad-row"><span>তারিখ</span><b>'+fmt(x.createdAt)+'</b></div><div class="ad-note"><label class="ad-field" style="display:block;margin:12px 0 6px;font-weight:800;font-size:13px">💬 কাস্টমারকে মেসেজ / কারণ (অর্ডার পেজে দেখাবে)</label><textarea class="ad-search" rows="2" data-note="'+esc(x.id)+'" placeholder="যেমন: টাকা পাইনি / ভুল UID / পরে চেষ্টা করুন…">'+esc(S.draft&&S.draft[x.id]!==undefined?S.draft[x.id]:(x.note||''))+'</textarea><button class="ad-btn pri" style="margin-top:8px" data-notesave="'+esc(x.id)+'">💾 মেসেজ সেভ</button></div><div class="ad-acts">'
         +(x.status!=='Completed'?'<button class="ad-btn ok" data-act="Completed" data-id="'+esc(x.id)+'">✓ Complete</button>':'')
         +(x.status!=='Cancelled'?'<button class="ad-btn no" data-act="Cancelled" data-id="'+esc(x.id)+'">✕ Cancel</button>':'')
@@ -4257,23 +4257,64 @@ select.ad-search{appearance:auto}
         +'<button class="ad-btn gh" data-act="del" data-id="'+esc(x.id)+'">🗑 মুছুন</button></div></div>';
       }).join(''):'<div class="ad-empty">কোনো অর্ডার পাওয়া যায়নি</div>');
   }
-  var NMC={},NMT={};
+  var NMC={},NMT={},NMF={},NMW=0;
+  var NAPI='https://auraffxserverinfocheckerapi.onrender.com';
+  function nmWarm(){ if(Date.now()-NMW<4*60*1000)return; NMW=Date.now(); try{ fetch(NAPI+'/',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
+  function nmOk(v){ if(typeof v!=='string')return ''; v=v.trim(); return (v&&v!=='None'&&v!=='null'&&v!=='Unknown')?v:''; }
+  function nmPick(d){
+    if(!d||typeof d!=='object')return '';
+    var n=nmOk(d.name)||nmOk(d.player&&d.player.name)||nmOk(d.raw&&d.raw.name); if(n)return n;
+    var keys=['nickname','nickName','nick_name','playerName','player_name','playerNickname'];
+    function walk(o,dep){
+      if(!o||typeof o!=='object'||dep>4)return '';
+      for(var i=0;i<keys.length;i++){var r=nmOk(o[keys[i]]); if(r)return r;}
+      var r2=nmOk(o.name); if(r2&&dep>0)return r2;
+      for(var k in o){ if(o[k]&&typeof o[k]==='object'&&/player|basic|account|info|profile|raw|data|result|user/i.test(k)){var r=walk(o[k],dep+1); if(r)return r;} }
+      return '';
+    }
+    return walk(d,0);
+  }
+  function nmAttempt(uid,n){
+    var ctrl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(function(){if(ctrl)ctrl.abort()},n===0?45000:25000);
+    return fetch(NAPI+'/api/player?uid='+encodeURIComponent(uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){if(!r.ok)throw new Error('http');return r.json()})
+      .then(function(d){clearTimeout(to);var nm=nmPick(d);if(!nm)throw new Error('noname');return nm},function(e){
+        clearTimeout(to);
+        throw e;
+      })
+      .catch(function(e){
+        if(n>=3)throw e;
+        return new Promise(function(ok){setTimeout(ok,[1000,3000,6000][n]||6000)}).then(function(){return nmAttempt(uid,n+1)});
+      });
+  }
+  function nmLocal(uid){
+    try{var c=JSON.parse(localStorage.getItem('rgNameCacheV1')||'{}');if(c[uid])return String(c[uid]);}catch(e){}
+    try{var r=JSON.parse(localStorage.getItem('rgPl_'+uid)||'null');if(r&&r.d){var nm=nmPick(r.d);if(nm)return nm;}}catch(e){}
+    return '';
+  }
+  function nmRerender(){ S.sig=sig();var a=document.activeElement;if(!(a&&(a.id==='adQ'||(a.dataset&&a.dataset.note!==undefined))))render(); }
   function fillNames(){
+    nmWarm();
     S.orders.forEach(function(x){
       if(x.name&&x.uid)NMC[x.uid]=x.name;
-      if(x.name||x.fields||!x.uid||NMT[x.uid])return;
+      if(x.name||x.fields||!x.uid||NMT[x.uid]||NMF[x.uid])return;
       if(NMC[x.uid]){x.name=NMC[x.uid];return}
+      var lc=nmLocal(x.uid); if(lc){NMC[x.uid]=lc;x.name=lc;return}
       NMT[x.uid]=1;
-      var ctrl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(function(){if(ctrl)ctrl.abort()},60000);
-      fetch('https://auraffxserverinfocheckerapi.onrender.com/api/player?uid='+encodeURIComponent(x.uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
-        .then(function(r){if(!r.ok)throw 0;return r.json()})
-        .then(function(d){var n=d&&(d.name||(d.player&&d.player.name)||(d.raw&&d.raw.name))||'';n=String(n).trim();if(!n||n==='None'||n==='null'){delete NMT[x.uid];return}
-          NMC[x.uid]=n;
-          S.orders.forEach(function(y){if(y.uid===x.uid&&!y.name&&!y.fields){y.name=n;RG.fb('PATCH','orders/'+encodeURIComponent(y.id),{name:n}).catch(function(){})}});
-          S.sig=sig();var a=document.activeElement;if(!(a&&(a.id==='adQ'||(a.dataset&&a.dataset.note!==undefined))))render();
-        }).catch(function(){delete NMT[x.uid]}).then(function(){clearTimeout(to)});
+      nmAttempt(x.uid,0).then(function(n){
+        NMC[x.uid]=n;delete NMT[x.uid];delete NMF[x.uid];
+        try{var c=JSON.parse(localStorage.getItem('rgNameCacheV1')||'{}');c[x.uid]=n;localStorage.setItem('rgNameCacheV1',JSON.stringify(c))}catch(e){}
+        S.orders.forEach(function(y){if(y.uid===x.uid&&!y.name&&!y.fields){y.name=n;RG.fb('PATCH','orders/'+encodeURIComponent(y.id),{name:n}).catch(function(){})}});
+        nmRerender();
+      },function(){
+        delete NMT[x.uid];NMF[x.uid]=1;nmRerender();
+      });
     });
   }
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('[data-nmretry]');if(!t)return;
+    var u=t.getAttribute('data-nmretry');delete NMF[u];delete NMT[u];NMW=0;nmRerender();setTimeout(fillNames,0);
+  });
   function custView(o){
     var m={};o.forEach(function(x){var c=m[x.uid]||(m[x.uid]={uid:x.uid,n:0,paid:0,last:x.createdAt,pk:''});c.n++;if(x.status==='Completed')c.paid+=+x.price||0;if(new Date(x.createdAt)>=new Date(c.last)){c.last=x.createdAt;c.pk=x.package}});
     var arr=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return new Date(b.last)-new Date(a.last)});
