@@ -13,6 +13,7 @@
 <meta property="og:image" content="Main logo.jpg">
 <title>Nickname</title>
 <script>try{var __g=JSON.parse(localStorage.getItem('rgGoogleUser')||'null');if(__g&&__g.uid)window.RG_USER=__g;}catch(e){}</script>
+<script>document.documentElement.classList.toggle('rg-guest',!window.RG_USER);</script>
 <script>/* অর্ডার সেভ হয় লগইন করা Gmail অ্যাকাউন্ট অনুযায়ী আলাদা কী-তে */window.rgOrdKey=function(){var u=window.RG_USER;return 'rickGamingManualOrdersV1'+(u&&u.uid?':'+u.uid:'');};</script>
 <script>
 // =======================================================
@@ -950,6 +951,68 @@ html,body{touch-action:pan-y pinch-zoom}
 #acView .rk-r em{flex:none;white-space:nowrap;padding:7px 12px}
 #acView .rk-r em svg{flex:none}
 @media(max-width:360px){#acView .ac-nm h1{font-size:26px}#acView .rk-ring{width:92px;height:92px}#acView .rk-top>span{left:calc(50% + 62px)}#acView .rk-nm{font-size:28px}#acView .ac-bal b{font-size:40px}}
+
+/* ===== LOGIN GATE — Gmail লগইন ছাড়া শুধু এই পেজ দেখাবে ===== */
+html.rg-guest,html.rg-guest body{overflow:hidden!important}
+html.rg-guest body{background:#f6faff}
+html.rg-guest #pop{display:none!important}
+html.rg-guest>body>header,html.rg-guest>body>main,html.rg-guest>body>footer,html.rg-guest>body>nav.nav{visibility:hidden}
+#lgGate{display:none;position:fixed;inset:0;z-index:46;flex-direction:column;background:linear-gradient(180deg,#f9fbff 0%,#f2f7ff 100%);overflow:hidden;color:#0f172a}
+html.rg-guest #lgGate{display:flex}
+#lgGate *{box-sizing:border-box}
+#lgGate button{font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
+.lg-bg{position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+.lg-bg.a{right:-150px;top:60px;width:430px;height:430px;background:radial-gradient(circle,#e3effc 0%,#eaf3fd 60%,rgba(234,243,253,0) 100%)}
+.lg-bg.b{left:-190px;bottom:70px;width:440px;height:440px;background:radial-gradient(circle,#e6f0fb 0%,rgba(234,243,253,0) 70%)}
+.lg-top{position:relative;z-index:3;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;height:calc(68px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;background:#fff;border-bottom:1px solid #e1e8f5}
+.lg-logo{display:block;height:44px;width:auto;max-width:200px;object-fit:contain}
+.lg-login{flex:none;height:36px;padding:0 20px;border:0;border-radius:8px;background:#2f95ee;color:#fff;font-size:15px;font-weight:700;box-shadow:0 8px 16px -10px rgba(47,149,238,.9)}
+.lg-login:active{transform:scale(.96)}
+.lg-scroll{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.lg-in{width:100%;max-width:520px;margin:0 auto;padding:0 12px 96px}
+.lg-hero{position:relative;padding:32px 8px 0}
+.lg-eye{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;letter-spacing:1.5px;color:#1479d6}
+.lg-eye i{flex:none;width:8px;height:8px;border-radius:50%;background:#1479d6}
+.lg-h1{margin-top:26px;font-size:38px;line-height:1.02;font-weight:800;letter-spacing:-1.6px;color:#0b1330}
+.lg-h1 b{display:block;color:#1479e0}
+.lg-sub{margin-top:24px;max-width:225px;font-size:14.5px;line-height:1.65;color:#5b6577}
+.lg-sub span{text-transform:uppercase}
+.lg-bar{width:44px;height:4px;margin-top:22px;border-radius:4px;background:#1479e0}
+.lg-art{position:absolute;right:0;top:38px;width:132px;height:auto;filter:drop-shadow(0 12px 14px rgba(20,100,200,.16));pointer-events:none}
+.lg-card{position:relative;margin-top:26px;padding:13px;display:flex;flex-direction:column;gap:14px;border-radius:28px;background:#fff;border:1.5px solid #d6e4f6;box-shadow:0 22px 44px -32px rgba(20,60,120,.45)}
+.lg-p1{display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 12px;border-radius:20px;background:linear-gradient(180deg,#f2f7fe,#f9fbff);border:1.5px solid #d6e4f6}
+.lg-p1 .ic{flex:none;width:42px;height:42px;border-radius:13px;background:#1479e0;display:grid;place-items:center;box-shadow:0 10px 18px -8px rgba(20,121,224,.8)}
+.lg-p1 .ic svg{width:24px;height:24px}
+.lg-p1 b,.lg-g b{display:block}
+.lg-p1 b{font-size:20px;line-height:1.15;font-weight:800;letter-spacing:-.5px;color:#0b1330}
+.lg-p1 small,.lg-g small{display:block;margin-top:4px;font-size:13.5px;color:#6b7589}
+.lg-g{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:20px;background:#fff;border:1.5px solid #b9d0ea;text-align:left;box-shadow:0 12px 24px -20px rgba(20,60,120,.5);color:inherit}
+.lg-g:active{transform:scale(.99)}
+.lg-g.busy{opacity:.65;pointer-events:none}
+.lg-g .gl{flex:none;width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(20,60,120,.16)}
+.lg-g .gl svg{width:22px;height:22px}
+.lg-g .tx{flex:1;min-width:0}
+.lg-g b{font-size:16.5px;font-weight:600;color:#0b1330}
+.lg-g .ar{flex:none;width:34px;height:34px;border-radius:11px;background:#e6f1fb;color:#1479e0;display:grid;place-items:center}
+.lg-g .ar svg{width:18px;height:18px}
+.lg-ft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 2px;text-align:center}
+.lg-ft .c{width:36px;height:36px;margin:0 auto;border-radius:50%;background:#e8f1fb;display:grid;place-items:center}
+.lg-ft .c svg{width:17px;height:17px}
+.lg-ft b{display:block;margin-top:10px;font-size:15.5px;font-weight:600;color:#0b1330}
+.lg-ft small{display:block;margin-top:5px;font-size:12.5px;color:#8a94a6}
+.lg-safe{display:flex;align-items:center;gap:12px;padding:14px 12px;border-radius:18px;background:#eef5fd;border:1.5px solid #d3e2f4}
+.lg-safe .ck{flex:none;width:30px;height:30px;border-radius:9px;background:#1479e0;display:grid;place-items:center}
+.lg-safe .ck svg{width:18px;height:18px}
+.lg-safe b{display:block;font-size:15.5px;font-weight:700;color:#1479d6}
+.lg-safe small{display:block;margin-top:3px;font-size:12.5px;line-height:1.4;color:#6b7589}
+.lg-foot{margin:24px 8px 8px;text-align:center;font-size:13.5px;color:#98a3b5}
+.lg-foot span{text-transform:uppercase}
+.lg-nav{position:relative;z-index:3;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(68px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border:1px solid #e1e8f5;border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 26px -18px rgba(20,40,90,.35)}
+.lg-nav a,.lg-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;background:none;color:#4b5563;font-size:12.5px;font-weight:600;white-space:nowrap}
+.lg-nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lg-wait-box{display:none;position:absolute;inset:0;z-index:5;align-items:flex-start;justify-content:center;padding-top:calc(68px + env(safe-area-inset-top,0px) + 14px);background:#f8fbff;font-size:15px;color:#0f172a}
+#lgGate.lg-wait .lg-wait-box{display:flex}
+@media(max-width:350px){.lg-h1{font-size:33px}.lg-art{width:112px}.lg-sub{max-width:190px}}
 </style>
 <style id="rgMaskCss">html.rg-wait img{opacity:0!important}img{transition:opacity .22s ease}</style>
 <script>document.documentElement.classList.add('rg-wait');setTimeout(function(){document.documentElement.classList.remove('rg-wait')},6000);</script>
@@ -1760,6 +1823,69 @@ html,body{touch-action:pan-y pinch-zoom}
     <p class="copy">© <span data-site-name>Nickname</span>. All rights reserved.</p>
   </div>
 </footer>
+
+<!-- ===== LOGIN GATE (Gmail লগইন না থাকলে এই পেজ) ===== -->
+<div id="lgGate" role="dialog" aria-label="Login">
+  <span class="lg-bg a"></span><span class="lg-bg b"></span>
+  <div class="lg-top">
+    <img class="lg-logo" src="Main logo.jpg" alt="Nickname" data-site-logo>
+    <button type="button" class="lg-login" data-lg-login>Login</button>
+  </div>
+  <div class="lg-scroll">
+    <div class="lg-in">
+      <div class="lg-hero">
+        <div class="lg-eye"><i></i>SECURE ACCOUNT ACCESS</div>
+        <h1 class="lg-h1">Welcome<b>Back</b></h1>
+        <p class="lg-sub">Fast, secure and simple access to your <span data-site-name>Nickname</span> account.</p>
+        <div class="lg-bar"></div>
+        <svg class="lg-art" viewBox="0 0 132 160" aria-hidden="true">
+        <ellipse cx="58" cy="82" rx="52" ry="26" transform="rotate(-20 58 82)" fill="none" stroke="#bcd9f5" stroke-width="2"/>
+        <g transform="rotate(-8 62 82)">
+          <rect x="24" y="12" width="70" height="132" rx="16" fill="#fff" stroke="#1479e0" stroke-width="4.5"/>
+          <rect x="49" y="23" width="21" height="4.5" rx="2.25" fill="#0f172a"/>
+          <circle cx="59" cy="58" r="18" fill="#dcebfa"/>
+          <circle cx="59" cy="54" r="5" fill="none" stroke="#1479e0" stroke-width="2.2"/>
+          <path d="M49 68c1.2-5.5 5.4-8 10-8s8.8 2.5 10 8" fill="none" stroke="#1479e0" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="40" y="88" width="38" height="6" rx="3" fill="#c9daef"/>
+          <rect x="47" y="101" width="24" height="6" rx="3" fill="#d9e6f5"/>
+        </g>
+        <rect x="96" y="24" width="30" height="30" rx="9" fill="#fff"/>
+        <g fill="none" stroke="#1479e0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="104" y="37" width="14" height="10" rx="2.5"/><path d="M107 37v-3.5a4 4 0 0 1 8 0V37"/></g>
+        <rect x="92" y="96" width="30" height="30" rx="9" fill="#fff"/>
+        <g fill="none" stroke="#1479e0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M107 103l8.5 3v6.5c0 5-3.6 8-8.5 9-4.9-1-8.5-4-8.5-9V106z"/><path d="M103.3 113l2.8 2.8 5-5"/></g>
+      </svg>
+      </div>
+      <div class="lg-card">
+        <div class="lg-p1">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><circle cx="12" cy="10.5" r="2.2"/><path d="M8.6 16c.7-1.8 2-2.7 3.4-2.7s2.7.9 3.4 2.7"/></svg></span>
+          <div><b>Sign in to continue</b><small>Access your account securely</small></div>
+        </div>
+        <button type="button" class="lg-g" id="lgGoogle" data-lg-login>
+          <span class="gl"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
+          <span class="tx"><b>Continue with Google</b><small>Quick and secure sign in</small></span>
+          <span class="ar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
+        <div class="lg-ft">
+          <div><span class="c"><svg viewBox="0 0 24 24" fill="#f5b301"><path d="M13 2 4 14h6.5L9.5 22 20 9.5h-6.8z"/></svg></span><b>Fast</b><small>Instant access</small></div>
+          <div><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#1479e0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg></span><b>Secure</b><small>Safe login</small></div>
+          <div><span class="c"><svg viewBox="0 0 24 24" fill="#1479e0"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.800-8 11-8 11z"/></svg></span><b>Trusted</b><small>Easy &amp; reliable</small></div>
+        </div>
+        <div class="lg-safe">
+          <span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <div><b>Your data is safe</b><small>Secure authentication protects your account.</small></div>
+        </div>
+      </div>
+      <p class="lg-foot">Secure login · Stay connected with <span data-site-name>Nickname</span></p>
+    </div>
+  </div>
+  <div class="lg-nav">
+    <button type="button" id="lgHome"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-6h6v6"/></svg>Home</button>
+    <a href="#" data-link="youtube-channel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Tutorial</a>
+    <button type="button" data-lg-login><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="3.75"/></svg>TopUp</button>
+    <a href="https://wa.me/8801620576948" target="_blank" rel="noopener noreferrer" data-link="whatsapp"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19c0 2-2 3-5 3"/></svg>Contact Us</a>
+  </div>
+  <div class="lg-wait-box">Please wait...</div>
+</div>
 
 <div class="fab" id="fab">
   <div class="menu">
@@ -5388,5 +5514,43 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
 })();
 </script>
 
+<script>
+// ==========================================
+// LOGIN GATE: Gmail লগইন না থাকলে শুধু Welcome Back পেজ, লগইন হলেই পুরো সাইট
+// ==========================================
+(function(){
+  var root=document.documentElement, gate=document.getElementById('lgGate');
+  if(!gate) return;
+  var PEND='rgLgPend';
+  function ss(k,v){try{if(v===null)sessionStorage.removeItem(k);else if(v!==undefined)sessionStorage.setItem(k,v);else return sessionStorage.getItem(k)}catch(e){}}
+  function busy(b){
+    var g=document.getElementById('lgGoogle'); if(g) g.classList.toggle('busy',b);
+    [].forEach.call(gate.querySelectorAll('[data-lg-login]'),function(e){e.disabled=b});
+  }
+  function sync(){
+    var guest=!window.RG_USER;
+    root.classList.toggle('rg-guest',guest);
+    if(!guest){ gate.classList.remove('lg-wait'); busy(false); ss(PEND,null); }
+    else { var sc=gate.querySelector('.lg-scroll'); if(sc) sc.scrollTop=0; }
+  }
+  function login(){
+    if(typeof window.rgLogin!=='function') return;
+    ss(PEND,String(Date.now())); busy(true);
+    window.rgLogin();
+    setTimeout(function(){busy(false);ss(PEND,null)},4000);
+  }
+  [].forEach.call(gate.querySelectorAll('[data-lg-login]'),function(b){b.addEventListener('click',login)});
+  var home=document.getElementById('lgHome');
+  if(home) home.addEventListener('click',function(){var sc=gate.querySelector('.lg-scroll'); if(sc) sc.scrollTo({top:0,behavior:'smooth'})});
+  window.addEventListener('rg-auth',sync);
+  // রিডাইরেক্ট লগইনের পর ফিরে এলে "Please wait..." দেখানো
+  var t=+ss(PEND)||0;
+  if(!window.RG_USER && t && Date.now()-t<60000){
+    gate.classList.add('lg-wait');
+    setTimeout(function(){gate.classList.remove('lg-wait');ss(PEND,null)},8000);
+  }
+  sync();
+})();
+</script>
 </body>
 </html>
