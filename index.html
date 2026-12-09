@@ -14,6 +14,21 @@
 <title>Nickname</title>
 <script>try{var __g=JSON.parse(localStorage.getItem('rgGoogleUser')||'null');if(__g&&__g.uid)window.RG_USER=__g;}catch(e){}</script>
 <script>document.documentElement.classList.toggle('rg-guest',!window.RG_USER);</script>
+<script>/* গেস্ট গার্ড: লগইন ছাড়া শুধু হোম / Contact Us / ইনফো পেজ খোলা, বাকি পেজে ঢুকতে চাইলে লগইন পেজ দেখাবে */
+(function(){
+  var R=document.documentElement;
+  function ok(h){return h===''||h==='#'||h==='#contact-us'||h==='#admin'||/^#c-/.test(h)}
+  window.rgHashOk=ok;
+  function guard(){
+    if(window.RG_USER||ok(location.hash))return false;
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(x){}
+    R.classList.add('rg-gate');
+    return true;
+  }
+  window.addEventListener('hashchange',function(e){if(guard())e.stopImmediatePropagation()});
+  guard();
+})();
+</script>
 <script>/* অর্ডার সেভ হয় লগইন করা Gmail অ্যাকাউন্ট অনুযায়ী আলাদা কী-তে */window.rgOrdKey=function(){var u=window.RG_USER;return 'rickGamingManualOrdersV1'+(u&&u.uid?':'+u.uid:'');};</script>
 <script>
 // =======================================================
@@ -953,12 +968,11 @@ html,body{touch-action:pan-y pinch-zoom}
 @media(max-width:360px){#acView .ac-nm h1{font-size:26px}#acView .rk-ring{width:92px;height:92px}#acView .rk-top>span{left:calc(50% + 62px)}#acView .rk-nm{font-size:28px}#acView .ac-bal b{font-size:40px}}
 
 /* ===== LOGIN GATE — Gmail লগইন ছাড়া শুধু এই পেজ দেখাবে ===== */
-html.rg-guest,html.rg-guest body{overflow:hidden!important}
-html.rg-guest body{background:#f6faff}
-html.rg-guest #pop{display:none!important}
-html.rg-guest>body>header,html.rg-guest>body>main,html.rg-guest>body>footer,html.rg-guest>body>nav.nav{visibility:hidden}
+html.rg-gate,html.rg-gate body{overflow:hidden!important}
+html.rg-gate #pop{display:none!important}
+html.rg-gate>body>header,html.rg-gate>body>main,html.rg-gate>body>footer,html.rg-gate>body>nav.nav,html.rg-gate>body>nav.gnav{visibility:hidden}
 #lgGate{display:none;position:fixed;inset:0;z-index:46;flex-direction:column;background:linear-gradient(180deg,#f9fbff 0%,#f2f7ff 100%);overflow:hidden;color:#0f172a}
-html.rg-guest #lgGate{display:flex}
+html.rg-gate #lgGate{display:flex}
 #lgGate *{box-sizing:border-box}
 #lgGate button{font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
 .lg-bg{position:absolute;border-radius:50%;pointer-events:none;z-index:0}
@@ -1013,6 +1027,25 @@ html.rg-guest #lgGate{display:flex}
 .lg-wait-box{display:none;position:absolute;inset:0;z-index:5;align-items:flex-start;justify-content:center;padding-top:calc(68px + env(safe-area-inset-top,0px) + 14px);background:#f8fbff;font-size:15px;color:#0f172a}
 #lgGate.lg-wait .lg-wait-box{display:flex}
 @media(max-width:350px){.lg-h1{font-size:33px}.lg-art{width:112px}.lg-sub{max-width:190px}}
+
+/* ===== বটম নেভ (ছবির মত): লগইন করা = ৫টা বাটন, গেস্ট = ৪টা বাটন ===== */
+.nav{border-radius:24px 24px 0 0;background:#fff;border:1px solid var(--bd);border-bottom:0;box-shadow:0 -10px 26px -18px rgba(20,40,90,.35)}
+.nav a{font-size:12.5px;gap:4px}
+.nav a svg{font-size:26px}
+.nav a.on:after{display:none}
+.nav a.add i svg{font-size:26px}
+.hd-login{display:none;flex:none;height:36px;padding:0 20px;border:0;border-radius:8px;background:#2f95ee;color:#fff;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 8px 16px -10px rgba(47,149,238,.9);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hd-login:active{transform:scale(.96)}
+html.rg-guest .hd-login{display:inline-flex;align-items:center;justify-content:center}
+html.rg-guest .hr .wallet,html.rg-guest .hr .avatar{display:none!important}
+html.rg-guest nav.nav{display:none!important}
+.gnav{display:none}
+html.rg-guest .gnav{display:grid;position:fixed;left:0;right:0;bottom:0;width:100%;z-index:45;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(68px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border:1px solid var(--bd);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 26px -18px rgba(20,40,90,.35);transform:translateZ(0);-webkit-transform:translateZ(0)}
+.gnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;color:#4b5563;font-size:12.5px;font-weight:600;white-space:nowrap;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:.2s}
+.gnav a.on{color:var(--v)}
+.gnav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.pg-on .gnav{display:none!important}
+@media(min-width:760px){.gnav{display:none!important}}
 </style>
 <style id="rgMaskCss">html.rg-wait img{opacity:0!important}img{transition:opacity .22s ease}</style>
 <script>document.documentElement.classList.add('rg-wait');setTimeout(function(){document.documentElement.classList.remove('rg-wait')},6000);</script>
@@ -1059,6 +1092,7 @@ html.rg-guest #lgGate{display:flex}
   <div class="wrap hd">
     <a class="logo" href="#"><img src="Main logo.jpg" alt="Nickname" data-site-logo></a>
     <div class="hr">
+      <button type="button" class="hd-login" id="hdLogin">Login</button>
       <a class="wallet" href="#"><svg class="i"><use href="#wal"/></svg>0৳</a>
       <a class="avatar" href="#account" id="avBtn" aria-label="Profile"><div class="av-inner"><svg class="i"><use href="#user"/></svg></div></a>
     </div>
@@ -1902,6 +1936,13 @@ html.rg-guest #lgGate{display:flex}
   <a class="add" href="#"><i><svg class="i"><use href="#plus"/></svg></i>Add Money</a>
   <a href="#"><svg class="i"><use href="#card"/></svg>My Codes</a>
   <a href="#"><svg class="i"><use href="#user"/></svg>My Account</a>
+</nav>
+
+<nav class="gnav" id="gNav" aria-label="Menu">
+  <a class="on" href="#" id="gnHome"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-6h6v6"/></svg>Home</a>
+  <a href="#" data-link="youtube-channel" id="gnTut"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Tutorial</a>
+  <a href="#" id="gnTop"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="3.75"/></svg>TopUp</a>
+  <a href="#" id="gnContact"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="2"/><rect x="17" y="13" width="4" height="6" rx="2"/><path d="M19 19c0 2-2 3-5 3"/></svg>Contact Us</a>
 </nav>
 
 <!-- ACCOUNT MENU -->
@@ -5530,7 +5571,7 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
   function sync(){
     var guest=!window.RG_USER;
     root.classList.toggle('rg-guest',guest);
-    if(!guest){ gate.classList.remove('lg-wait'); busy(false); ss(PEND,null); }
+    if(!guest){ root.classList.remove('rg-gate'); gate.classList.remove('lg-wait'); busy(false); ss(PEND,null); }
     else { var sc=gate.querySelector('.lg-scroll'); if(sc) sc.scrollTop=0; }
   }
   function login(){
@@ -5541,14 +5582,71 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
   }
   [].forEach.call(gate.querySelectorAll('[data-lg-login]'),function(b){b.addEventListener('click',login)});
   var home=document.getElementById('lgHome');
-  if(home) home.addEventListener('click',function(){var sc=gate.querySelector('.lg-scroll'); if(sc) sc.scrollTo({top:0,behavior:'smooth'})});
+  if(home) home.addEventListener('click',function(){root.classList.remove('rg-gate'); window.scrollTo(0,0); window.dispatchEvent(new Event('rg-gnav'))});
+  var hdl=document.getElementById('hdLogin');
+  if(hdl) hdl.addEventListener('click',function(){root.classList.add('rg-gate')});
   window.addEventListener('rg-auth',sync);
   // রিডাইরেক্ট লগইনের পর ফিরে এলে "Please wait..." দেখানো
   var t=+ss(PEND)||0;
   if(!window.RG_USER && t && Date.now()-t<60000){
-    gate.classList.add('lg-wait');
+    root.classList.add('rg-gate'); gate.classList.add('lg-wait');
     setTimeout(function(){gate.classList.remove('lg-wait');ss(PEND,null)},8000);
   }
+  sync();
+})();
+</script>
+<script>
+// ==========================================
+// গেস্ট বটম নেভ (Home / Tutorial / TopUp / Contact Us) + হোমের কার্ডে ক্লিক করলে লগইন
+// ==========================================
+(function(){
+  var root=document.documentElement, nav=document.getElementById('gNav'); if(!nav) return;
+  var L=[].slice.call(nav.querySelectorAll('a')), topOn=false, topAt=0;
+  function mark(i){ L.forEach(function(a,k){ a.classList.toggle('on',k===i); }); }
+  function sync(){
+    var h=location.hash;
+    if(h==='#contact-us'){ topOn=false; mark(3); }
+    else if(topOn&&(h===''||h==='#')) mark(2);
+    else { topOn=false; mark(0); }
+  }
+  function scrollTop(){ window.scrollTo({top:0,behavior:'smooth'}); }
+  function scrollTopup(){
+    var el=document.getElementById('homeCards'), hd=document.querySelector('header'); if(!el) return;
+    var y=el.getBoundingClientRect().top+window.pageYOffset-(hd?hd.offsetHeight:68)-6;
+    window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+  }
+  function onHome(){ var h=location.hash; return h===''||h==='#'; }
+  document.getElementById('gnHome').addEventListener('click',function(e){
+    e.preventDefault(); root.classList.remove('rg-gate'); topOn=false;
+    if(onHome()) scrollTop(); else location.hash='';
+    sync();
+  });
+  document.getElementById('gnTop').addEventListener('click',function(e){
+    e.preventDefault(); root.classList.remove('rg-gate'); topOn=true; topAt=Date.now();
+    if(onHome()) scrollTopup(); else { location.hash=''; setTimeout(scrollTopup,150); }
+    mark(2);
+  });
+  document.getElementById('gnContact').addEventListener('click',function(e){
+    e.preventDefault(); root.classList.remove('rg-gate'); topOn=false;
+    if(location.hash!=='#contact-us') location.hash='contact-us';
+    sync();
+  });
+  window.addEventListener('hashchange',sync);
+  window.addEventListener('rg-gnav',function(){ topOn=false; if(location.hash!==''&&location.hash!=='#'&&location.hash!=='#contact-us') return; sync(); });
+  window.addEventListener('scroll',function(){ if(topOn&&Date.now()-topAt>1500&&window.pageYOffset<20){ topOn=false; sync(); } },{passive:true});
+  // গেস্ট হোমের গেম কার্ডে ক্লিক করলে লগইন পেজ
+  document.addEventListener('click',function(e){
+    if(window.RG_USER) return;
+    var a=e.target.closest&&e.target.closest('a.card[data-open]');
+    if(!a) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    root.classList.add('rg-gate');
+  },true);
+  // লগআউট করলে খোলা প্রাইভেট পেজ থেকে হোমে
+  window.addEventListener('rg-auth',function(){
+    if(!window.RG_USER){ if(typeof window.rgHashOk==='function'&&!window.rgHashOk(location.hash)) location.hash=''; }
+    sync();
+  });
   sync();
 })();
 </script>
