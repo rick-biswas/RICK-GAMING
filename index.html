@@ -17,7 +17,8 @@
 <script>/* গেস্ট গার্ড: লগইন ছাড়া শুধু হোম / Contact Us / ইনফো পেজ খোলা, বাকি পেজে ঢুকতে চাইলে লগইন পেজ দেখাবে */
 (function(){
   var R=document.documentElement;
-  function ok(h){return h===''||h==='#'||h==='#contact-us'||h==='#admin'||/^#c-/.test(h)}
+  var PUB=/^#(ff-likes|uid-topup|weekly-monthly|weekly-lite|level-up-pass|indonesia-server)$/;
+  function ok(h){return h===''||h==='#'||h==='#contact-us'||h==='#admin'||/^#c-/.test(h)||PUB.test(h)}
   window.rgHashOk=ok;
   function guard(){
     if(window.RG_USER||ok(location.hash))return false;
@@ -27,6 +28,23 @@
   }
   window.addEventListener('hashchange',function(e){if(guard())e.stopImmediatePropagation()});
   guard();
+})();
+</script>
+<script>/* গেস্ট: সব অফার/প্যাকেজ দেখতে পারবে, কিন্তু অর্ডার করতে চাইলে Gmail লগইন পেজ আসবে */
+(function(){
+  var R=document.documentElement;
+  var SEL='a[id$="Buy"],button[id$="Buy"],#buyBtn,#cxGo,#cdOrder,.cd-order,.btn.login';
+  function gate(){R.classList.add('rg-gate')}
+  document.addEventListener('click',function(e){
+    if(window.RG_USER)return;
+    var t=e.target;
+    if(t&&t.closest&&t.closest(SEL)){e.preventDefault();e.stopImmediatePropagation();gate();}
+  },true);
+  ['rgCheckout','rgOpenPay'].forEach(function(n){
+    var f;
+    function w(){if(!window.RG_USER){gate();return}return f.apply(this,arguments)}
+    try{Object.defineProperty(window,n,{configurable:true,get:function(){return f?w:undefined},set:function(v){f=v}})}catch(x){}
+  });
 })();
 </script>
 <script>/* অর্ডার সেভ হয় লগইন করা Gmail অ্যাকাউন্ট অনুযায়ী আলাদা কী-তে */window.rgOrdKey=function(){var u=window.RG_USER;return 'rickGamingManualOrdersV1'+(u&&u.uid?':'+u.uid:'');};</script>
@@ -5635,13 +5653,7 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
   window.addEventListener('rg-gnav',function(){ topOn=false; if(location.hash!==''&&location.hash!=='#'&&location.hash!=='#contact-us') return; sync(); });
   window.addEventListener('scroll',function(){ if(topOn&&Date.now()-topAt>1500&&window.pageYOffset<20){ topOn=false; sync(); } },{passive:true});
   // গেস্ট হোমের গেম কার্ডে ক্লিক করলে লগইন পেজ
-  document.addEventListener('click',function(e){
-    if(window.RG_USER) return;
-    var a=e.target.closest&&e.target.closest('a.card[data-open]');
-    if(!a) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    root.classList.add('rg-gate');
-  },true);
+  /* গেস্টও হোমের কার্ড খুলে সব অফার দেখতে পারবে; অর্ডারে লগইন লাগবে (head স্ক্রিপ্ট) */
   // লগআউট করলে খোলা প্রাইভেট পেজ থেকে হোমে
   window.addEventListener('rg-auth',function(){
     if(!window.RG_USER){ if(typeof window.rgHashOk==='function'&&!window.rgHashOk(location.hash)) location.hash=''; }
@@ -5651,6 +5663,11 @@ body.pg-on>header,body.pg-on nav.nav,body.pg-on .fab{display:none!important}
 })();
 </script>
 <style id="rgFixV2">
+/* side seams fix: one smooth page background, no fixed blobs, no coloured scrollbar on phones */
+html,body{background:#f5f8ff}
+body{background:linear-gradient(180deg,#e9f0ff 0,#f2f6ff 420px,#f5f8ff 900px) #f5f8ff}
+body::before{display:none!important}
+@media(max-width:759px){html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}}
 /* WhatsApp logo tiles */
 .help .ti[style*="25d366"],.pv-help .ti[style*="25d366"]{background:linear-gradient(145deg,#5cea87,#25d366 55%,#128c7e)!important;color:#fff;box-shadow:0 8px 16px -8px rgba(18,140,126,.9),inset 0 0 0 2px rgba(255,255,255,.28)}
 .help .ti{width:50px;height:50px;font-size:27px}
