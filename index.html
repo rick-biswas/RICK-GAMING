@@ -940,7 +940,8 @@ html,body{touch-action:pan-y pinch-zoom}
 #acView .ac-add{display:flex;align-items:center;justify-content:center;width:100%;height:54px;margin-top:18px;border-radius:16px;font-size:16px;font-weight:800;letter-spacing:.2px}
 /* র‍্যাঙ্ক কার্ড */
 #acView .rk-card{margin-top:14px;padding:24px 18px 18px;border-radius:28px;text-align:center;overflow:hidden}
-#acView .rk-card:after{content:"";position:absolute;left:34px;top:34px;width:120px;height:16px;border-radius:99px;background:rgba(255,255,255,.12);transform:rotate(-38deg);pointer-events:none}
+#acView .rk-card:after{display:none}
+.rk-big{display:block;height:74px;width:auto;max-width:70px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 #acView .rk-top{position:relative;display:flex;align-items:center;justify-content:center;min-height:104px}
 #acView .rk-ring{flex:none;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(255,255,255,.45);background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.22),rgba(0,0,0,.14));box-shadow:inset 0 0 0 6px rgba(0,0,0,.05)}
 #acView .rk-top>span{position:absolute;left:calc(50% + 68px);top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;white-space:nowrap}
@@ -4775,7 +4776,7 @@ select.ad-search{appearance:auto}
     card.style.setProperty('--rg','linear-gradient(150deg,'+r.c[0]+' 0%,'+r.c[1]+' 55%,'+r.c[2]+' 100%)');
     card.style.setProperty('--rc',r.c[1]);
     var pct=nx?Math.max(0,Math.min(100,Math.round((st.total-r.a)/(nx.a-r.a)*100))):100;
-    card.innerHTML='<div class="rk-top"><div class="rk-ring">'+badge(ri,64)+'</div><span>Level '+(ri+1)+'</span></div>'
+    card.innerHTML='<div class="rk-top"><div class="rk-ring"><img class="rk-big" src="'+RK_IMG[ri]+'" alt="'+r.n+'"></div><span>Level '+(ri+1)+'</span></div>'
       +'<div class="rk-lab">CURRENT RANK</div><div class="rk-nm">'+r.n+'</div>'
       +'<div class="rk-tx">'+r.n+' tier - keep topping up!</div>'
       +'<div class="rk-pr"><span>'+fmt(r.a)+(r.b?' - '+fmt(r.b):'+')+' Tk</span><span>'+pct+'%</span></div>'
