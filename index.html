@@ -5762,5 +5762,26 @@ footer{padding-bottom:170px}
 .or-note{overflow-wrap:anywhere}
 #orView,#cdView,#acView{padding-bottom:150px}
 </style>
+<style id="rgFixV3">
+/* ===== সোজা করার সংশোধন V3 (শুধু লেআউট, বাকি কিছু বদলায়নি) ===== */
+/* নিচের নেভ বার: স্ক্রলের সময় আইকন/ব্যাকগ্রাউন্ড গায়েব হওয়া বন্ধ — সলিড ব্যাকগ্রাউন্ড, ব্লার/ট্রান্সফর্ম বাদ */
+.nav{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:auto!important;transform:none!important;-webkit-transform:none!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important;contain:layout}
+.nav a{background:transparent}
+/* Add Money হিরো: নাম আর ডানের কার্ড ওভারল্যাপ করবে না */
+.am-hero{padding-bottom:30px;min-height:228px}
+.am-hero h1{padding-right:0}
+.am-site{font-size:clamp(22px,7.2vw,28px);letter-spacing:-.4px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+.am-hero p{max-width:58%}
+.am-art{width:92px;height:72px;right:26px;bottom:26px}
+.am-card3d{border-radius:20px}
+.am-card3d i{width:36px;height:36px;font-size:22px}
+.am-plus{width:36px;height:36px;right:-14px;bottom:-14px}
+@media(max-width:340px){.am-art{display:none}.am-hero p{max-width:100%}}
+/* সাব-টেক্সটে সেরিফ ফন্ট সরিয়ে বাকি সাইটের ফন্টের সাথে মেলানো */
+.am-bh p{font-family:inherit!important}
+.am-bh>div{min-width:0;flex:1}
+/* পেজের নিচে নেভের জন্য জায়গা */
+#amView{padding-bottom:160px}
+</style>
 </body>
 </html>
