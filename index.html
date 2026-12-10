@@ -2415,13 +2415,30 @@ footer{padding-bottom:170px}
   /* Firebase REST helper: RG.fb('GET'|'PUT'|'PATCH'|'DELETE', 'path', body) */
   RG.encCfg=function(c){var o=JSON.parse(JSON.stringify(c));if(o.images){var n={};Object.keys(o.images).forEach(function(k){n[k.replace(/\./g,'%2E')]=o.images[k]});o.images=n}return o};
   RG.decCfg=function(c){if(c&&c.images){var n={};Object.keys(c.images).forEach(function(k){n[k.replace(/%2E/g,'.')]=c.images[k]});c.images=n}return c};
+  RG.token=function(){
+    function get(){return window.rgToken?window.rgToken():Promise.resolve(null)}
+    if(window.rgToken||document.readyState!=='loading')return get();
+    return new Promise(function(ok){document.addEventListener('DOMContentLoaded',function(){ok(get())})});
+  };
   RG.fb=function(method,path,body){
     var o={method:method,cache:'no-store'};
     if(body!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(body)}
-    return fetch(DB+'/'+path+'.json',o).then(function(r){
+    var open=method==='GET'&&/^site(\/|$)/.test(path);
+    var tk=(!open&&window.RG_USER)?RG.token():Promise.resolve(null);
+    return tk.then(function(t){return fetch(DB+'/'+path+'.json'+(t?'?auth='+encodeURIComponent(t):''),o)}).then(function(r){
       if(!r.ok){var e=new Error(String(r.status));e.status=r.status;throw e}
       return r.json();
     });
+  };
+  /* অর্ডার শেষ হলে পাসওয়ার্ড/ব্যাকআপ কোড মুছে ফেলা */
+  RG.redact=function(fields){
+    if(!Array.isArray(fields))return null;
+    var GONE='(মুছে ফেলা হয়েছে)',ch=false;
+    var out=fields.map(function(f){
+      if(f&&f.v&&f.v!==GONE&&(f.t==='password'||/password|backup|পাসওয়ার্ড|ব্যাকআপ/i.test(f.l||''))){ch=true;return {l:f.l,v:GONE,t:f.t||'text'}}
+      return f;
+    });
+    return ch?out:null;
   };
 
   /* ===== অ্যাকাউন্ট টাইপ (Facebook / Gmail ...) — অ্যাডমিন থেকে কার্ড অনুযায়ী চালু/বন্ধ ===== */
@@ -2704,6 +2721,7 @@ footer{padding-bottom:170px}
     a.slice(-30).forEach(function(o){
       if(!all&&o.synced&&o.status!=='Pending')return;
       RG.fb('GET','orders/'+encodeURIComponent(o.id)).then(function(s){
+        if(s&&s.status!=='Pending')patchLocal(o.id,function(x){var r=RG.redact(x.fields);if(!r)return false;x.fields=r;return true});
         if(!s){if(!o.synced)RG.sendOrder(o);return}
         if(s.status!==o.status||(s.note||'')!==(o.note||'')){
           var ch=patchLocal(o.id,function(x){x.status=s.status;x.updatedDate=s.updatedDate;x.updatedTime=s.updatedTime;if(s.note)x.note=s.note;else delete x.note;x.synced=1;return true});
@@ -4447,11 +4465,11 @@ setInterval(fetchFreshAccountConfig, 15000);
 
 <script>
 (function(){
-  var AUTH='rgAdminAuthV2';
+  var ADMIN_UID='smzazmhRCCVlGxSqze37DLyVCQ83';
   var root=document.getElementById('adRoot'), toastEl=document.getElementById('adToast'), tt, pendingImg=null, pendingCard=null;
   var S={tab:'dash',filter:'All',q:'',grid:'uidPkGrid',first:null,orders:[],cfg:{},pk:{},touched:{},sig:'',dirty:false,err:null,busy:false};
   var IMGS=[['Main logo.jpg','সাইটের লোগো'],['Banner 1.jpg','হোম ব্যানার ১'],['Banner 2.jpg','হোম ব্যানার ২'],['Banner 3.jpg','হোম ব্যানার ৩'],['FF LIKES.jpg','FF Likes কার্ড'],['UID TOPUP (BD).jpg','UID Topup (BD) কার্ড'],['WEEKLYMONTHLY.jpg','Weekly/Monthly কার্ড'],['WEEKLY LITE.jpg','Weekly Lite কার্ড'],['LEVEL UP PASS.jpg','Level Up Pass কার্ড'],['INDONESIA SERVER.jpg','Indonesia Server কার্ড'],['uid checker.jpg','UID Checker কার্ড'],['Notification.jpg','নোটিফিকেশন ছবি'],['wallet.jpg','Wallet Pay আইকন'],['andmoney.jpg','Instant Pay আইকন'],['bkash.png','বিকাশ লোগো (পেমেন্ট পেজ)'],['nagad.png','নগদ লোগো (পেমেন্ট পেজ)'],['pay-info.jpg','পেমেন্ট পেজ — "গুরুত্বপূর্ণ তথ্য" জায়গার ছবি (না দিলে লেখা দেখাবে)']];
-  var RULES='{\n  "rules": {\n    ".read": true,\n    ".write": true\n  }\n}';
+  var RULES="{\n  \"rules\": {\n    \"site\": {\n      \".read\": true,\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\"\n    },\n    \"orders\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$id\": {\n        \".read\": \"auth != null && (!data.exists() || data.child('userUid').val() === auth.uid)\",\n        \".write\": \"auth != null && !data.exists() && newData.child('userUid').val() === auth.uid && newData.child('status').val() === 'Pending' && !newData.child('refunded').exists()\",\n        \"name\": {\n          \".write\": \"auth != null && data.parent().child('userUid').val() === auth.uid\"\n        }\n      }\n    },\n    \"userOrders\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$uid\": {\n        \".read\": \"auth != null && auth.uid === $uid\",\n        \".write\": \"auth != null && auth.uid === $uid\"\n      }\n    },\n    \"wallets\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$uid\": {\n        \".read\": \"auth != null && auth.uid === $uid\",\n        \"name\": {\n          \".write\": \"auth != null && auth.uid === $uid\"\n        },\n        \"email\": {\n          \".write\": \"auth != null && auth.uid === $uid\"\n        },\n        \"balance\": {\n          \".write\": \"auth != null && auth.uid === $uid && data.exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= data.val()\"\n        }\n      }\n    },\n    \"addmoney\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$uid\": {\n        \".read\": \"auth != null && auth.uid === $uid\",\n        \"$id\": {\n          \".write\": \"auth != null && auth.uid === $uid && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'Pending'\"\n        }\n      }\n    },\n    \"used\": {\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$trx\": {\n        \".read\": \"auth != null\",\n        \".write\": \"auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && !newData.exists()))\"\n      }\n    }\n  }\n}";
 
   function $(s,r){return (r||document).querySelector(s)}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -4464,8 +4482,8 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
   function download(name,text,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
   function copy(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('কপি হয়েছে')},function(){prompt('Copy:',t)});else prompt('Copy:',t)}
-  function authed(){try{return !!localStorage.getItem(AUTH)}catch(e){return false}}
-  function logout(){try{localStorage.removeItem(AUTH)}catch(e){}S.first=null}
+  function authed(){return !!(window.RG_USER&&window.RG_USER.uid===ADMIN_UID)}
+  function logout(){S.orders=[];S.am=[];S.wal={};S.sig=null;if(window.rgLogout)window.rgLogout()}
   function enc(id){return encodeURIComponent(id)}
   function errMsg(e){
     var c=e&&e.status;
@@ -4567,8 +4585,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   },3000);
 
   function loadAll(){
-    return Promise.all([RG.fb('GET','orders'),RG.fb('GET','site/cfg'),RG.fb('GET','admin/hash'),RG.fb('GET','addmoney').catch(function(){return null}),RG.fb('GET','wallets').catch(function(){return null})]).then(function(a){
-      if(a[2]&&a[2]!==localStorage.getItem(AUTH)){logout();toast('পাসওয়ার্ড বদলেছে — আবার লগইন করুন');return}
+    return Promise.all([RG.fb('GET','orders'),RG.fb('GET','site/cfg'),Promise.resolve(null),RG.fb('GET','addmoney').catch(function(){return null}),RG.fb('GET','wallets').catch(function(){return null})]).then(function(a){
       S.orders=toArr(a[0]);S.am=amFlat(a[3]);S.wal=a[4]||{};S.cfg=RG.decCfg(a[1]||{});if(!S.homeDirty)S.home=null;S.sig=sig();S.err=null;
     }).catch(function(e){S.err=e});
   }
@@ -4582,27 +4599,12 @@ setInterval(fetchFreshAccountConfig, 15000);
 
   /* ---------- login ---------- */
   function loginView(){
-    var first=S.first;
-    root.innerHTML='<div class="ad-wrap"><div class="ad-login ad-card"><div class="ad-ic" style="margin-bottom:12px">A</div>'
-      +'<h2>'+(first?'অ্যাডমিন পাসওয়ার্ড সেট করুন':'অ্যাডমিন লগইন')+'</h2>'
-      +'<p class="ad-note">'+(first?'প্রথমবার — একটি পাসওয়ার্ড দিন (কমপক্ষে ৪ অক্ষর)। এটি Firebase-এ সেভ থাকবে, যেকোনো ফোন/কম্পিউটার থেকে এই পাসওয়ার্ডে ঢুকতে পারবেন।':'প্যানেলে ঢুকতে পাসওয়ার্ড দিন।')+'</p>'
-      +'<input class="ad-search" id="adP1" type="password" placeholder="পাসওয়ার্ড" style="margin-top:12px">'
-      +(first?'<input class="ad-search" id="adP2" type="password" placeholder="আবার লিখুন" style="margin-top:10px">':'')
-      +'<button class="ad-btn pri" id="adGo" style="width:100%;margin-top:12px;padding:13px">'+(first?'সেট করুন':'লগইন')+'</button>'
+    var u=window.RG_USER;
+    root.innerHTML='<div class="ad-wrap"><div class="ad-login ad-card"><div class="ad-ic" style="margin-bottom:12px">A</div><h2>অ্যাডমিন লগইন</h2>'
+      +'<p class="ad-note">'+(u?'<b>'+esc(u.email)+'</b> অ্যাডমিন অ্যাকাউন্ট নয়। লগআউট করে অ্যাডমিন Gmail দিয়ে ঢুকুন।':'অ্যাডমিন Gmail দিয়ে লগইন করুন।')+'</p>'
+      +'<button class="ad-btn pri" id="adGo" style="width:100%;margin-top:12px;padding:13px">'+(u?'লগআউট':'Google দিয়ে লগইন')+'</button>'
       +'<button class="ad-btn gh" id="adHome" style="width:100%;margin-top:8px">← সাইটে ফিরুন</button></div></div>';
-    function enter(h){try{localStorage.setItem(AUTH,h)}catch(e){return toast('ব্রাউজার স্টোরেজ বন্ধ — লগইন রাখা যাচ্ছে না')}root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';loadAll().then(render)}
-    function go(){
-      var p=$('#adP1').value;
-      if(first){if(p.length<4)return toast('কমপক্ষে ৪ অক্ষর দিন');if(p!==$('#adP2').value)return toast('দুটি পাসওয়ার্ড মেলেনি')}
-      hash(p).then(function(h){
-        return RG.fb('GET','admin/hash').then(function(cur){
-          if(!cur){return RG.fb('PUT','admin/hash',h).then(function(){enter(h)})}
-          if(cur===h)enter(h);else toast('ভুল পাসওয়ার্ড');
-        });
-      }).catch(function(e){toast(errMsg(e))});
-    }
-    $('#adGo').onclick=go;
-    root.querySelectorAll('input').forEach(function(i){i.onkeydown=function(e){if(e.key==='Enter')go()}});
+    $('#adGo').onclick=function(){if(window.RG_USER)window.rgLogout();else window.rgLogin()};
     $('#adHome').onclick=function(){location.hash=''};
   }
 
@@ -4743,7 +4745,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'<div class="ad-card"><b>Gmail (Google) লগইন</b><p class="ad-note">Firebase Console → Project settings → General → Your apps (Web) থেকে apiKey কপি করে নিচে বসান, তারপর সেভ করুন। সেভ হলে সাইটে Gmail দিয়ে লগইন চালু হবে। (ডোমেইন Authorized domains-এ থাকতে হবে এবং Authentication-এ Google চালু থাকতে হবে।)</p>'
       +'<label class="ad-field" for="adS_firebaseApiKey">Firebase API Key</label><input class="ad-search" id="adS_firebaseApiKey" value="'+esc(c.firebaseApiKey)+'" placeholder="AIzaSy..." autocomplete="off" spellcheck="false">'
       +'<button class="ad-btn pri" id="adSaveKey" style="margin-top:12px">API Key সেভ করুন</button></div>'
-      +'<div class="ad-card"><b>পাসওয়ার্ড পরিবর্তন</b><input class="ad-search" id="adNp" type="password" placeholder="নতুন পাসওয়ার্ড" style="margin-top:10px"><button class="ad-btn pri" id="adSavePass" style="margin-top:10px">পরিবর্তন করুন</button></div>'
+      +'<div class="ad-card"><b>পুরোনো অর্ডারের পাসওয়ার্ড</b><p class="ad-note">Completed ও Cancelled অর্ডারের পাসওয়ার্ড আর ব্যাকআপ কোড ডাটাবেস থেকে মুছবে। ফেরত আনা যাবে না।</p><button class="ad-btn no" id="adWipe" style="margin-top:10px">মুছে ফেলুন</button></div>'
       +'<div class="ad-card"><b>অর্ডার এক্সপোর্ট</b><div class="ad-acts"><button class="ad-btn" id="adCsv">CSV ডাউনলোড</button><button class="ad-btn" id="adJson">JSON ব্যাকআপ</button></div></div>'
       +'<div class="ad-card"><b style="color:#b42318">ডেঞ্জার জোন</b><div class="ad-acts"><button class="ad-btn no" id="adClear">সব অর্ডার মুছুন</button></div></div>';
   }
@@ -4905,17 +4907,7 @@ setInterval(fetchFreshAccountConfig, 15000);
 
   /* ---------- render ---------- */
   function render(){
-    if(!authed()){
-      if(S.first===null){
-        root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';
-        return RG.fb('GET','admin/hash').then(function(h){S.first=!h;S.err=null;render()}).catch(function(e){
-          S.err=e;
-          root.innerHTML='<div class="ad-wrap"><div class="ad-login ad-card"><div class="ad-ic" style="margin-bottom:12px">A</div>'+statusBar()+'<button class="ad-btn gh" id="adHome" style="width:100%;margin-top:8px">← সাইটে ফিরুন</button></div></div>';
-          bindErr();$('#adHome').onclick=function(){location.hash=''};
-        });
-      }
-      return loginView();
-    }
+    if(!authed())return loginView();
     var o=S.orders,pend=o.filter(function(x){return x.status==='Pending'}).length,amPend=(S.am||[]).filter(function(x){return x.status==='Pending'}).length;
     var tabs=[['dash','ড্যাশবোর্ড'],['orders','অর্ডার'+(pend?' ('+pend+')':'')],['cust','কাস্টমার'],['am','Add Money'+(amPend?' ('+amPend+')':'')],['cards','কার্ড'],['pk','দাম/প্যাকেজ'],['img','ছবি/লোগো'],['set','সেটিংস']];
     var body={dash:dashView,orders:ordersView,cust:custView}[S.tab];
@@ -5031,9 +5023,12 @@ setInterval(fetchFreshAccountConfig, 15000);
         S.cfg.settings=S.cfg.settings||{};S.cfg.settings.firebaseApiKey=k;
         saveCfg(k?'Gmail লগইন API Key সেভ হয়েছে ✓':'API Key মুছে ফেলা হয়েছে');
       };
-      $('#adSavePass').onclick=function(){
-        var v=$('#adNp').value;if(v.length<4)return toast('কমপক্ষে ৪ অক্ষর দিন');
-        hash(v).then(function(h){return RG.fb('PUT','admin/hash',h).then(function(){localStorage.setItem(AUTH,h);$('#adNp').value='';toast('পাসওয়ার্ড বদলানো হয়েছে')})}).catch(function(e){toast(errMsg(e))});
+      $('#adWipe').onclick=function(){
+        if(!confirm('পুরোনো অর্ডারের পাসওয়ার্ড ও ব্যাকআপ কোড স্থায়ীভাবে মুছবেন?'))return;
+        var jobs=S.orders.filter(function(x){return x.status!=='Pending'}).map(function(x){
+          var r=RG.redact(x.fields);return r&&RG.fb('PATCH','orders/'+enc(x.id),{fields:r}).then(function(){x.fields=r});
+        }).filter(Boolean);
+        Promise.all(jobs).then(function(){toast(jobs.length+'টি অর্ডার থেকে মোছা হয়েছে')}).catch(function(e){toast(errMsg(e))});
       };
       $('#adCsv').onclick=function(){
         var rows=[['ID','Package','Price','PlayerUID','Method','TrxID','Status','Created']].concat(S.orders.map(function(x){return [x.id,x.package,x.price,x.uid,x.method,x.trx,x.status,x.createdAt]}));
@@ -5064,9 +5059,11 @@ setInterval(fetchFreshAccountConfig, 15000);
     if(a==='del'&&!confirm('Order #'+id+' মুছে ফেলবেন?'))return;
     var patch={status:a,updatedDate:ds,updatedTime:ts},hasNote=false,nv='';
     if(a!=='del'){var ta=root.querySelector('textarea[data-note="'+id.replace(/"/g,'')+'"]');if(ta){hasNote=true;nv=ta.value.trim();patch.note=nv}}
+    var rd=(a==='Completed'||a==='Cancelled')?RG.redact(S.orders[i].fields):null;if(rd)patch.fields=rd;
     var req=a==='del'?RG.fb('DELETE','orders/'+enc(id)):RG.fb('PATCH','orders/'+enc(id),patch);
     req.then(function(){
       if(a!=='del')walletSync(S.orders[i],a);
+      if(rd)S.orders[i].fields=rd;
       if(a==='del'){S.orders.splice(i,1);toast('অর্ডার মুছে গেছে')}
       else{S.orders[i].status=a;S.orders[i].updatedDate=ds;S.orders[i].updatedTime=ts;if(hasNote){if(nv)S.orders[i].note=nv;else delete S.orders[i].note;if(S.draft)delete S.draft[id]}toast('Order #'+id+' → '+a)}
       S.sig=sig();render();
@@ -5080,6 +5077,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     root.scrollTop=0;
   }
   window.addEventListener('hashchange',sync);
+  window.addEventListener('rg-auth',function(){if(root.hidden)return;if(authed()&&root.querySelector('#adGo'))sync();else if(!authed())render()});
   /* নতুন অর্ডার এলে নিজে থেকে দেখাবে */
   setInterval(function(){
     if(root.hidden||!authed()||document.hidden||['dash','orders','cust'].indexOf(S.tab)<0)return;
@@ -5277,7 +5275,16 @@ setInterval(fetchFreshAccountConfig, 15000);
       if (big) big.innerHTML = defBig;
     }
   }
+  var authDone, authReady = new Promise(function(r){ authDone = r; });
+  window.rgToken = function(){
+    return sdk().then(function(a){
+      start();
+      return Promise.race([authReady, new Promise(function(r){ setTimeout(r, 8000); })])
+        .then(function(){ return a.currentUser ? a.currentUser.getIdToken() : null; });
+    }).catch(function(){ return null; });
+  };
   function apply(u){
+    authDone();
     if (u) {
       window.RG_USER = {uid:u.uid, name:u.displayName || '', email:u.email || '', avatar:u.photoURL || ''};
       try { localStorage.setItem(KEY, JSON.stringify(window.RG_USER)); } catch(e){}
