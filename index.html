@@ -1439,8 +1439,8 @@ footer{padding-bottom:170px}
   <section class="pv-box">
     <div class="pv-head"><span class="n">2</span><h2>Account Info</h2></div>
     <div class="pv-body">
-      <label class="lbl" for="uid">প্লেয়ার আইডি বসান</label>
-      <input class="inp" id="uid" type="text" inputmode="numeric" autocomplete="off" placeholder="প্লেয়ার আইডি বসান">
+      <label class="lbl" for="uid">এখানে গেমের আইডি কোড দিন</label>
+      <input class="inp" id="uid" type="text" inputmode="numeric" autocomplete="off" placeholder="এখানে গেমের আইডি কোড দিন">
       <button class="btn" type="button" id="chkBtn">আপনার গেম আইডির নাম চেক করুন</button>
       <div class="pname" id="pname"></div>
     </div>
@@ -2061,7 +2061,11 @@ footer{padding-bottom:170px}
       <div class="ac-nm"><h1 id="acName">Guest</h1><span class="ac-vf" id="acVf" style="display:none"><svg class="i"><use href="#chk"/></svg>Verified</span></div>
       <p class="ac-mail" id="acMail">লগইন করে অর্ডার করুন</p>
       <div class="ac-pin" id="acPinBox" style="display:none"><span class="ac-pin-t" id="acPinT"><svg class="i"><use href="#shield"/></svg>Support PIN: <b id="acPin"></b></span><button class="ac-cp" type="button" id="acCopy" aria-label="Copy PIN" hidden><svg class="i"><use href="#doc"/></svg></button><span class="ac-vacc"><svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>Verified Account</span></div>
-      <div class="rk-pill" id="rkPill"></div>
+      <div id="rkPill" hidden></div>
+  <section class="rk-card2" style="margin:16px 0 0">
+    <div class="rk-h"><div><small>RANK JOURNEY</small><h3>Your Path</h3></div><span id="rkCount">1/8</span></div>
+    <div class="rk-list" id="rkList"></div>
+  </section>
 
       <section class="ac-wal">
         <div class="ac-wh"><span><svg class="i"><use href="#wal"/></svg>Wallet Balance</span><button class="ac-rf" type="button" id="acRf" aria-label="Refresh"><svg class="i"><use href="#refresh"/></svg></button></div>
@@ -2080,11 +2084,6 @@ footer{padding-bottom:170px}
     <div class="rk-s"><i class="p"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></i><div><small>RANK</small><b id="acRankTx">Bronze</b></div></div>
     <span id="acCodes" hidden>0</span>
   </div>
-
-  <section class="rk-card2">
-    <div class="rk-h"><div><small>RANK JOURNEY</small><h3>Your Path</h3></div><span id="rkCount">1/8</span></div>
-    <div class="rk-list" id="rkList"></div>
-  </section>
 
   <section class="rk-card2">
     <div class="rk-h"><div><small>ACCOUNT</small><h3>User Information</h3></div></div>
