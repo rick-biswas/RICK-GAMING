@@ -1408,6 +1408,13 @@ footer{padding-bottom:170px}
 @keyframes rgFabPulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.25);opacity:0}}
 @media(max-width:759px){.fab{right:18px;bottom:92px}}
 
+/* headset button: TryShop look */
+.fb,.fab .fb{width:52px;height:52px;font-size:23px;border:2px solid #8ebcf3;background:#3b82e0;box-shadow:0 6px 14px -6px rgba(37,99,235,.55);transform:none}
+.fb:before{inset:-12px;border:1.5px solid rgba(59,130,224,.3);background:rgba(59,130,224,.06);animation:none;transform:none}
+@media(max-width:759px){.fab{right:15px;bottom:86px}}
+select.inp{background:#fff;color:var(--tx)}
+.cx-help{display:block;margin-top:14px;text-align:center;font-weight:700;color:#2a22b8}
+
 /* ===== Layout straighten-up (nav, account, orders) ===== */
 .nav{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
 .nav a{justify-content:flex-end;gap:3px;padding:0 2px 11px;font-size:11px;line-height:1.2;letter-spacing:0;text-align:center;overflow:visible}
@@ -4294,17 +4301,32 @@ setInterval(fetchFreshAccountConfig, 15000);
   var grid=document.getElementById('cxPkGrid'), fbox=document.getElementById('cxFields'), need=document.getElementById('cxNeed');
   var DEF_RULES=['সঠিক আইডি দিয়ে অর্ডার করুন। ভুল আইডিতে টপআপ হয়ে গেলে কর্তৃপক্ষ দায়ী থাকবে না।','অর্ডার করার আগে আইডি ভালো করে চেক করে নিন।','টপআপ সম্পন্ন হতে সাধারণত ২ সেকেন্ড থেকে কয়েক মিনিট সময় লাগতে পারে।','একবার অর্ডার সাবমিট করার পর বাতিল বা রিফান্ড করা হয় না।','যেকোনো সমস্যায় অর্ডারের স্ক্রিনশট সহ যোগাযোগ করুন।'];
   var curId=null;
+  var accSel=0;
+  RG.accOn=function(c){return c.acc!==undefined?!!+c.acc:/airdrop|in[- ]?game|e-?football|\bpes\b/i.test(c.name||'')};
+  RG.defAcc=function(){
+    function f(l,t){return{l:l,t:t||'text',r:1}}
+    var a=['Facebook','Gmail','Twitter','Vk'].map(function(n){return{n:n,help:'',fields:[f('Your '+n+' Id / Number'),f('Password','password'),f('Backup Code / Your WhatsApp Number')]}});
+    a.push({n:'KONAMI',help:'',fields:[f('Your KONAMI Gmail'),f('Password','password'),f('Your Whatsapp Number')]},
+      {n:'EA Account',help:'',fields:[f('Enter your EA account gmail'),f('Date of Birth of EA account'),f('Your Whatsapp Number')]},
+      {n:'Activision Account',help:'',fields:[f('Enter your Email Address'),f('Enter your Password','password'),f('Your Whatsapp Number')]});
+    return a;
+  };
+  function typesOf(c){var a=Array.isArray(c.accTypes)?c.accTypes.filter(Boolean):[];return a.length?a:RG.defAcc()}
   function fieldsOf(c){
+    if(RG.accOn(c)){var a=typesOf(c);return (a[accSel]||a[0]).fields||[]}
     if(Array.isArray(c.fields)&&c.fields.length)return c.fields.filter(Boolean);
     return [{l:c.label||'এখানে গেমের আইডি কোড দিন',t:c.num===0?'text':'number',r:1}];
   }
-  function fill(c){
-    if(curId===c.id&&cx.dataset.sig===JSON.stringify(c))return;
-    curId=c.id;cx.dataset.sig=JSON.stringify(c);
-    document.getElementById('cxImg').src=c.img||RG.placeholder(c.name);
-    document.getElementById('cxTitle').textContent=c.name||'';
-    document.getElementById('cxTag').textContent=c.tag||'২ সেকেন্ডে টপআপ';
+  function drawFields(c){
     fbox.innerHTML='';
+    if(RG.accOn(c)){
+      var types=typesOf(c),w0=document.createElement('div');w0.className='cx-f';
+      w0.innerHTML='<label class="lbl" for="cxAcc">Account Type</label><select class="inp" id="cxAcc"></select>';
+      var sel=w0.querySelector('select');
+      types.forEach(function(t,n){var o=document.createElement('option');o.value=n;o.textContent=t.n;sel.appendChild(o)});
+      sel.value=accSel;sel.onchange=function(){accSel=+sel.value;drawFields(c)};
+      fbox.appendChild(w0);
+    }
     fieldsOf(c).forEach(function(f,i){
       var w=document.createElement('div');w.className='cx-f';
       var lb=document.createElement('label');lb.className='lbl';lb.htmlFor='cxF'+i;lb.appendChild(document.createTextNode(f.l||''));
@@ -4316,6 +4338,16 @@ setInterval(fetchFreshAccountConfig, 15000);
       ip.addEventListener('input',function(){if(ip.dataset.t==='number')ip.value=ip.value.replace(/\D/g,'')});
       w.appendChild(lb);w.appendChild(ip);fbox.appendChild(w);
     });
+    var t=RG.accOn(c)&&typesOf(c)[accSel];
+    if(t&&/^https?:\/\//i.test(t.help||'')){var h=document.createElement('a');h.className='cx-help';h.href=t.help;h.target='_blank';h.rel='noopener';h.textContent='কিভাবে '+t.n+' অ্যাকাউন্টের ব্যাকআপ কোড বের করবেন?';fbox.appendChild(h)}
+  }
+  function fill(c){
+    if(curId===c.id&&cx.dataset.sig===JSON.stringify(c))return;
+    curId=c.id;cx.dataset.sig=JSON.stringify(c);
+    document.getElementById('cxImg').src=c.img||RG.placeholder(c.name);
+    document.getElementById('cxTitle').textContent=c.name||'';
+    document.getElementById('cxTag').textContent=c.tag||'২ সেকেন্ডে টপআপ';
+    accSel=0;drawFields(c);
     grid.innerHTML='';need.textContent='0';
     (c.packages||[]).forEach(function(p){
       var b=document.createElement('button');b.type='button';b.className='pk';
@@ -4361,6 +4393,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       vals.push({l:fs[i].l||'',v:v,t:fs[i].t||'text'});
     }
     var first=vals.filter(function(x){return x.v})[0];
+    if(RG.accOn(c))vals.unshift({l:'Account Type',v:(typesOf(c)[accSel]||typesOf(c)[0]).n,t:'text'});
     window.rgOpenPay({package:chosen.dataset.name,price:+chosen.dataset.price||0,fields:vals,uid:first?first.v:'-'});
   });
   document.getElementById('cxBack').onclick=function(){if(history.length>1&&/^#c-/.test(location.hash)){history.back()}else{location.hash=''}};
@@ -4689,6 +4722,16 @@ setInterval(fetchFreshAccountConfig, 15000);
 
   /* ---------- কার্ড ম্যানেজার ---------- */
   function uid6(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+  function accEditor(c){
+    var id=esc(c.id),on=RG.accOn(c);
+    var h='<label class="ad-req" style="margin:12px 0;display:flex;gap:8px"><input type="checkbox" data-acc="'+id+'"'+(on?' checked':'')+'> Gmail / Facebook লগইন টপআপ (বন্ধ থাকলে নিচের ঘরগুলো, যেমন শুধু UID)</label>';
+    if(!on)return h;
+    if(!Array.isArray(c.accTypes)||!c.accTypes.length)c.accTypes=RG.defAcc();
+    h+='<p class="ad-note">প্রতি লাইনে একটা ঘর। নামে Password থাকলে লেখা লুকানো থাকবে।</p>';
+    c.accTypes.forEach(function(t,i){var d=' data-cid="'+id+'" data-i="'+i+'"';
+      h+='<div class="ad-ff"><input class="ad-search" data-at="n"'+d+' value="'+esc(t.n)+'" placeholder="অপশনের নাম"><textarea class="ad-search" rows="3" data-at="f"'+d+' style="margin-top:6px">'+esc((t.fields||[]).map(function(f){return f.l}).join('\n'))+'</textarea><input class="ad-search" data-at="help"'+d+' value="'+esc(t.help||'')+'" placeholder="ব্যাকআপ ভিডিওর লিংক (ঐচ্ছিক)" style="margin-top:6px"><button class="ad-btn no" data-atdel="'+id+'" data-i="'+i+'" style="margin-top:6px">✕ অপশন মুছুন</button></div>'});
+    return h+'<div class="ad-acts"><button class="ad-btn" data-atadd="'+id+'">＋ নতুন অপশন</button></div>';
+  }
   function homeData(){
     if(!S.home){
       var h=(S.cfg.home&&Array.isArray(S.cfg.home.sections)&&S.cfg.home.sections.length)?S.cfg.home:RG.defaultHome();
@@ -4723,9 +4766,10 @@ setInterval(fetchFreshAccountConfig, 15000);
               +'<div class="ad-acts"><button class="ad-btn '+(c.hidden?'ok':'wa')+'" data-chide="'+esc(c.id)+'">'+(c.hidden?'👁 হোমে দেখান':'🚫 হোম থেকে লুকান')+'</button></div>';
           }else{
             h+='<label class="ad-field">সাবটাইটেল (নামের নিচের ব্যাজ)</label><input class="ad-search" data-cf="tag" data-cid="'+esc(c.id)+'" value="'+esc(c.tag||'')+'" placeholder="২ সেকেন্ডে টপআপ">'
+              +accEditor(c)+(RG.accOn(c)?'<div hidden>':'<div>')
               +'<label class="ad-field">ফর্মের ঘর (কাস্টমারের কাছ থেকে যা যা নেবেন)</label><p class="ad-note" style="margin-bottom:8px">যেমন: Facebook ID / Number (আবশ্যক), Password (আবশ্যক), Backup Code / WhatsApp Number (ঐচ্ছিক)</p>'
               +c.fields.map(function(f,i){var ci=esc(c.id);return '<div class="ad-ff"><input class="ad-search" data-ff="l" data-cid="'+ci+'" data-i="'+i+'" value="'+esc(f.l)+'" placeholder="ঘরের নাম, যেমন Your Facebook ID / Number"><input class="ad-search" data-ff="p" data-cid="'+ci+'" data-i="'+i+'" value="'+esc(f.p||'')+'" placeholder="ভেতরের লেখা (ফাঁকা রাখলে Enter + নাম বসবে)" style="margin-top:6px"><div class="ad-ffr"><select class="ad-search" data-ff="t" data-cid="'+ci+'" data-i="'+i+'"><option value="text"'+(f.t==='text'?' selected':'')+'>লেখা</option><option value="number"'+(f.t==='number'?' selected':'')+'>শুধু সংখ্যা</option><option value="password"'+(f.t==='password'?' selected':'')+'>পাসওয়ার্ড (••••)</option></select><label class="ad-req"><input type="checkbox" data-ff="r" data-cid="'+ci+'" data-i="'+i+'"'+(f.r?' checked':'')+'> আবশ্যক *</label><button class="ad-btn no" data-ffdel="'+ci+'" data-i="'+i+'">✕</button></div></div>'}).join('')
-              +'<div class="ad-acts"><button class="ad-btn" data-ffadd="'+esc(c.id)+'">＋ নতুন ঘর</button></div>'
+              +'<div class="ad-acts"><button class="ad-btn" data-ffadd="'+esc(c.id)+'">＋ নতুন ঘর</button></div></div>'
               +'<label class="ad-field">সেকশন</label><select class="ad-search" data-csec="'+esc(c.id)+'">'+H.sections.map(function(x,k){return '<option value="'+k+'"'+(x===s?' selected':'')+'>'+esc(x.title||('সেকশন '+(k+1)))+'</option>'}).join('')+'</select>'
               +'<label class="ad-field">প্যাকেজ ও দাম</label><div class="ad-pkh"><span>প্যাকেজের নাম</span><span>দাম ৳</span><span></span></div>'
               +c.packages.map(function(p,i){return '<div class="ad-pk"><input class="ad-search" data-cp="d" data-cid="'+esc(c.id)+'" data-i="'+i+'" value="'+esc(p.d)+'" placeholder="যেমন 100 Diamond"><input class="ad-search" data-cp="p" data-cid="'+esc(c.id)+'" data-i="'+i+'" inputmode="decimal" value="'+esc(p.p)+'"><button class="ad-btn no" data-cpdel="'+esc(c.id)+'" data-i="'+i+'">✕</button></div>'}).join('')
@@ -4763,6 +4807,11 @@ setInterval(fetchFreshAccountConfig, 15000);
       var c={id:'k'+uid6(),name:'নতুন কার্ড',img:'',tag:'২ সেকেন্ডে টপআপ',fields:[{l:'Your Player ID',t:'number',r:1}],rules:'',packages:[{d:'প্যাকেজ ১',p:0}]};
       H.sections[+b.dataset.cadd].cards.push(c);S.openCard=c.id;dirty();render();toast('নতুন কার্ড যোগ হয়েছে — নাম, ছবি ও দাম দিন');
     }});
+    all('[data-acc]',function(i){i.onchange=function(){var l=loc(i.dataset.acc);if(l){l.c.acc=i.checked?1:0;dirty();render()}}});
+    all('[data-at]',function(i){i.oninput=function(){var l=loc(i.dataset.cid);if(!l)return;var t=l.c.accTypes[+i.dataset.i],k=i.dataset.at;if(!t)return;
+      if(k==='f')t.fields=i.value.split('\n').map(function(x){return x.trim()}).filter(Boolean).map(function(x){return{l:x,t:/password|পাসওয়ার্ড/i.test(x)?'password':'text',r:1}});else t[k]=i.value;dirty()}});
+    all('[data-atdel]',function(b){b.onclick=function(){var l=loc(b.dataset.atdel);if(!l)return;if(l.c.accTypes.length<2)return toast('কমপক্ষে একটি অপশন থাকতে হবে');l.c.accTypes.splice(+b.dataset.i,1);dirty();render()}});
+    all('[data-atadd]',function(b){b.onclick=function(){var l=loc(b.dataset.atadd);if(!l)return;l.c.accTypes.push({n:'নতুন অপশন',help:'',fields:[{l:'Id / Number',t:'text',r:1},{l:'Password',t:'password',r:1}]});dirty();render()}});
     all('[data-chide]',function(b){b.onclick=function(){var l=loc(b.dataset.chide);if(l){l.c.hidden=!l.c.hidden;dirty();render()}}});
     all('[data-cdel]',function(b){b.onclick=function(){var l=loc(b.dataset.cdel);if(!l)return;if(!confirm('"'+l.c.name+'" কার্ডটি মুছে ফেলবেন?'))return;l.arr.splice(l.i,1);S.openCard=null;dirty();render()}});
     all('[data-csec]',function(sel){sel.onchange=function(){var l=loc(sel.dataset.csec);if(!l)return;var to=+sel.value;if(to===l.s)return;l.arr.splice(l.i,1);H.sections[to].cards.push(l.c);dirty();render()}});
