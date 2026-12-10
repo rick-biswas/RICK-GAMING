@@ -2434,10 +2434,31 @@ footer{padding-bottom:170px}
     out.push({n:'Activision Account',on:1,link:'',f:[f('Enter your Email Address','Enter your Email Address'),f('Enter your Password','Enter your Password','password'),wa()]});
     return out;
   };
+  /* নষ্ট/অসম্পূর্ণ কার্ড-ডাটা ঠিক করে, যাতে কার্ড খোলা ও এডিট করা যায় */
+  RG.fixCard=function(c){
+    function obj(v){return !!v&&typeof v==='object'&&!Array.isArray(v)}
+    function arr(v){return (Array.isArray(v)?v:obj(v)?Object.values(v):[]).filter(obj)}
+    c.packages=arr(c.packages);
+    if(c.fields!==undefined)c.fields=arr(c.fields);
+    if(c.acc!==undefined){
+      if(!obj(c.acc))c.acc={on:(c.acc===1||c.acc===true||c.acc==='1')?1:0};
+      if(c.acc.types!==undefined){
+        c.acc.types=arr(c.acc.types);
+        c.acc.types.forEach(function(t){t.f=arr(t.f)});
+        if(!c.acc.types.length)delete c.acc.types;
+      }
+    }
+    return c;
+  };
   RG.accOf=function(c){
+    RG.fixCard(c);
     if(!c.acc)c.acc={on:c.id==='game-free-fire-airdrop'?1:0};
-    if(!Array.isArray(c.acc.types))c.acc.types=RG.accDefaults();
-    c.acc.types.forEach(function(t){if(!Array.isArray(t.f))t.f=[]});
+    if(!c.acc.types)c.acc.types=RG.accDefaults();
+    c.acc.types.forEach(function(t){
+      if(t.f.length)return;
+      var d=RG.accDefaults().filter(function(x){return x.n===t.n})[0];
+      t.f=d?d.f:[{l:'Player ID / UID',p:'Player ID / UID',t:'text'}];
+    });
     return c.acc;
   };
   RG.accAdmin=function(c,esc){
@@ -4746,7 +4767,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     }
     if(RG.seedGameCards(S.home))S.homeDirty=true;
     function arr(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[]).filter(Boolean)}
-    S.home.sections.forEach(function(s){s.cards=arr(s.cards);s.cards.forEach(function(c){if(c.b)return;c.packages=arr(c.packages);c.fields=arr(c.fields);if(c.acc&&c.acc.types){c.acc.types=arr(c.acc.types);c.acc.types.forEach(function(t){t.f=arr(t.f)});if(!c.acc.types.length)delete c.acc.types}c.packages=Array.isArray(c.packages)?c.packages.filter(Boolean):[];c.fields=Array.isArray(c.fields)&&c.fields.length?c.fields.filter(Boolean):[{l:c.label||'এখানে গেমের আইডি কোড দিন',t:c.num===0?'text':'number',r:1}]})});
+    S.home.sections.forEach(function(s){s.cards=arr(s.cards);s.cards.forEach(function(c){if(c.b)return;RG.fixCard(c);c.fields=c.fields||[];c.fields=Array.isArray(c.fields)&&c.fields.length?c.fields.filter(Boolean):[{l:c.label||'এখানে গেমের আইডি কোড দিন',t:c.num===0?'text':'number',r:1}]})});
     return S.home;
   }
   function cardImg(c){
@@ -5864,6 +5885,8 @@ setInterval(fetchFreshAccountConfig, 15000);
 (function(){
   var PAY=/^#(pay|pay-bkash|pay-nagad|add-money)$/;
   function wipe(){
+    [].forEach.call(document.querySelectorAll('.pk.on'),function(b){if(!b.closest('#adRoot'))b.classList.remove('on')});
+    ['needAmt','uidNeed','wmNeed','wlNeed','luNeed','inNeed','cxNeed'].forEach(function(id){var n=document.getElementById(id);if(n)n.textContent='0'});
     [].forEach.call(document.querySelectorAll('#uid,#uidInp,#wmInp,#wlInp,#luInp,#inInp,#ucInp,#cxFields input'),function(i){
       if(!i.value)return;i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));
     });
