@@ -4707,7 +4707,8 @@ setInterval(fetchFreshAccountConfig, 15000);
         }
         h+='</div>';
       });
-      h+='<div class="ad-acts"><button class="ad-btn pri" data-cadd="'+si+'">＋ এই সেকশনে নতুন কার্ড</button></div></div>';
+      h+='<div class="ad-acts"><button class="ad-btn pri" data-cadd="'+si+'">＋ এই সেকশনে নতুন কার্ড</button></div></div>'
+        +'<div class="ad-acts" style="margin:-4px 0 14px"><button class="ad-btn" data-secins="'+si+'">＋ এখানে নতুন সেকশন</button></div>';
     });
     h+='<input type="file" id="adCardFile" accept="image/*" hidden>';
     return h;
@@ -4725,6 +4726,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       if(s.cards.length&&!confirm('"'+s.title+'" সেকশন ও এর ভেতরের '+s.cards.length+'টি কার্ড হোম পেজ থেকে সরে যাবে। নিশ্চিত?'))return;
       H.sections.splice(+b.dataset.secdel,1);dirty();render();
     }});
+    all('[data-secins]',function(b){b.onclick=function(){var at=+b.dataset.secins+1;H.sections.splice(at,0,{id:'s'+uid6(),title:'নতুন সেকশন',cards:[]});dirty();render();toast('নতুন সেকশন যোগ হয়েছে — নাম লিখুন, তারপর কার্ড যোগ করুন')}});
     $('#adSecAdd').onclick=function(){H.sections.push({id:'s'+uid6(),title:'নতুন সেকশন',cards:[]});dirty();render();toast('নতুন সেকশন যোগ হয়েছে')};
     all('[data-cn]',function(i){i.oninput=function(){var l=loc(i.dataset.cn);if(l){l.c.name=i.value;dirty()}}});
     all('[data-cmv]',function(b){b.onclick=function(){var l=loc(b.dataset.cmv);if(!l)return;var t=l.i+(+b.dataset.d);if(t<0||t>=l.arr.length)return;var x=l.arr[l.i];l.arr[l.i]=l.arr[t];l.arr[t]=x;dirty();render()}});
