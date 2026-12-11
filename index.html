@@ -712,7 +712,7 @@ html,body{touch-action:pan-y pinch-zoom}
 .ct-live i{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:ctPulse 1.8s infinite}
 .ct-sec{margin:22px 4px 0;font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mu)}
 .ct-list{display:grid;gap:14px;margin-top:12px}
-.ct-card{position:relative;display:flex;align-items:center;gap:15px;padding:16px;border-radius:24px;background:#fff;border:1px solid var(--bd);box-shadow:0 12px 28px -18px rgba(20,40,90,.45);overflow:hidden;color:var(--tx);opacity:0;transform:translateY(14px);animation:ctIn .5s cubic-bezier(.2,.8,.2,1) forwards;transition:transform .18s,box-shadow .18s}
+.ct-card{position:relative;display:flex;align-items:center;gap:15px;padding:16px;border-radius:24px;background:#fff;border:1px solid var(--bd);box-shadow:0 12px 28px -18px rgba(20,40,90,.45);overflow:hidden;color:var(--tx);animation:ctIn .5s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .18s,box-shadow .18s}
 .ct-card:nth-child(2){animation-delay:.08s}
 .ct-card:nth-child(3){animation-delay:.16s}
 .ct-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c1)}
@@ -728,7 +728,7 @@ html,body{touch-action:pan-y pinch-zoom}
 .ct-card.off .ct-tx small:after{content:" (শীঘ্রই আসছে)"}
 .ct-note{display:flex;align-items:center;gap:12px;margin-top:20px;padding:14px 16px;border-radius:20px;background:#eef4ff;border:1px dashed #b7cdfb;font-size:12.8px;line-height:1.65;color:#334155}
 .ct-note svg{font-size:22px;color:var(--v);flex-shrink:0}
-@keyframes ctIn{to{opacity:1;transform:none}}
+@keyframes ctIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes ctFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes ctPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 9px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 #trView{padding-left:10px;padding-right:10px;padding-bottom:130px}
@@ -4152,14 +4152,33 @@ setInterval(fetchFreshAccountConfig, 15000);
 // ==========================================
 (function(){
   var panel=document.getElementById('accPanel');
-  function mark(){
-    if(typeof window.syncAccountLinks==='function') window.syncAccountLinks();
+  var forced=false;
+  /* লিংক সত্যিই ফাঁকা হলেই (এবং কনফিগ লোড শেষ হলেই) কার্ড ধূসর হবে */
+  function paint(){
+    var ready=forced||!!(window.RG&&window.RG._ready);
     document.querySelectorAll('#ctView .ct-card').forEach(function(a){
       var h=a.getAttribute('href');
-      a.classList.toggle('off', !h || h==='#');
-      if(!h || h==='#') a.onclick=function(e){e.preventDefault();};
+      var empty=!h||h==='#';
+      a.classList.toggle('off', empty&&ready);
+      a.onclick=empty?function(e){e.preventDefault();}:null;
     });
   }
+  function mark(){
+    if(typeof window.syncAccountLinks==='function') window.syncAccountLinks();
+    try{ if(window.RG&&RG.applySettings) RG.applySettings(); }catch(e){}
+    paint();
+  }
+  /* Firebase থেকে লিংক/কনফিগ পরে এলেও কার্ড নিজে থেকে ঠিক হয়ে যাবে */
+  try{
+    if(window.RG&&!RG._ctWrapped){
+      RG._ctWrapped=true;
+      var _as=RG.applySettings; if(_as) RG.applySettings=function(){var r=_as.apply(this,arguments);try{paint()}catch(e){}return r};
+      var _rd=RG.ready; if(_rd) RG.ready=function(){var r=_rd.apply(this,arguments);try{paint()}catch(e){}return r};
+    }
+  }catch(e){}
+  var _cv=document.getElementById('ctView');
+  if(_cv&&window.MutationObserver) new MutationObserver(function(){paint()}).observe(_cv,{subtree:true,attributes:true,attributeFilter:['href']});
+  setTimeout(function(){forced=true;paint()},6000);
   function sync(){
     if(location.hash==='#contact-us'){
       panel.classList.remove('show'); panel.setAttribute('aria-hidden','true'); document.body.style.overflow='';
