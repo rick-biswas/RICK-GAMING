@@ -4315,12 +4315,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     });}
     var types=acc.types.filter(function(t){return t.on});
     if(!acc.on||!types.length){cx.accType=null;draw(fieldsOf(c),fbox);
-      var f0=document.getElementById('cxF0'),w0=f0&&f0.parentNode;
-      if(f0&&f0.dataset.t!=='password'&&window.rgBindNameCheck){
-        var cb=document.createElement('button');cb.type='button';cb.className='btn';cb.id='cxChk';
-        var pn=document.createElement('div');pn.className='pname';pn.id='cxPname';
-        w0.appendChild(cb);w0.appendChild(pn);window.rgBindNameCheck(cb,f0,pn);
-      }
+      /* কাস্টম কার্ডে 'আপনার গেম আইডির নাম চেক করুন' বাটন দেখানো হয় না */
     }
     else{
       var lab=document.createElement('label');lab.className='lbl';lab.htmlFor='cxAcc';lab.textContent='Account Type';
