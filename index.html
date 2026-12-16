@@ -2294,7 +2294,12 @@ footer{padding-bottom:170px}
     if(body!==undefined){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(body)}
     var open=method==='GET'&&/^site(\/|$)/.test(path);
     var tk=(!open&&(admin?window.RG_ADMIN:window.RG_USER))?RG.token(admin):Promise.resolve(null);
-    return tk.then(function(t){return fetch(DB+'/'+path+'.json'+(t?'?auth='+encodeURIComponent(t):''),o)}).then(function(r){
+    tk=Promise.race([tk,new Promise(function(_,no){setTimeout(function(){no(new Error('token timeout'))},15000)})]);
+    return tk.then(function(t){
+      var to=null;
+      if(method==='GET'&&typeof AbortController!=='undefined'){var ac=new AbortController();o.signal=ac.signal;to=setTimeout(function(){ac.abort()},25000)}
+      return fetch(DB+'/'+path+'.json'+(t?'?auth='+encodeURIComponent(t):''),o).then(function(r){clearTimeout(to);return r},function(e){clearTimeout(to);throw e});
+    }).then(function(r){
       if(!r.ok){var e=new Error(String(r.status));e.status=r.status;throw e}
       return r.json();
     });
@@ -4455,13 +4460,13 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
   /* Wallet Pay অর্ডার Cancel করলে টাকা ওয়ালেটে ফেরত যায় (আবার Pending/Completed করলে কেটে নেওয়া যায়) */
   function walletSync(o,a){
-    if(!o||o.method!=='Wallet Pay'||!o.owner)return;
+    if(!o||o.method!=='Wallet Pay'||!o.owner||o._rfBusy)return;
     var price=Number(o.price)||0,path='wallets/'+enc(o.owner)+'/balance';
     if(a==='Cancelled'&&!o.refunded){
-      afb('PUT',path,{'.sv':{increment:price}}).then(function(){return afb('PATCH','orders/'+enc(o.id),{refunded:true})}).then(function(){o.refunded=true;toast('৳'+price+' কাস্টমারের ওয়ালেটে ফেরত গেছে');render()}).catch(function(e){toast(errMsg(e))});
+      o._rfBusy=true;afb('PATCH','orders/'+enc(o.id),{refunded:true}).then(function(){return afb('PUT',path,{'.sv':{increment:price}}).then(null,function(e){afb('PATCH','orders/'+enc(o.id),{refunded:false}).catch(function(){});throw e})}).then(function(){o._rfBusy=false;o.refunded=true;toast('৳'+price+' কাস্টমারের ওয়ালেটে ফেরত গেছে');render()}).catch(function(e){o._rfBusy=false;toast(errMsg(e))});
     }else if(a!=='Cancelled'&&o.refunded){
       if(!confirm('এই অর্ডারের ৳'+price+' আগেই ওয়ালেটে ফেরত দেওয়া হয়েছে। আবার ওয়ালেট থেকে কেটে নেবেন?'))return;
-      afb('PUT',path,{'.sv':{increment:-price}}).then(function(){return afb('PATCH','orders/'+enc(o.id),{refunded:false})}).then(function(){o.refunded=false;toast('৳'+price+' আবার ওয়ালেট থেকে কেটে নেওয়া হয়েছে');render()}).catch(function(e){toast(errMsg(e))});
+      o._rfBusy=true;afb('PATCH','orders/'+enc(o.id),{refunded:false}).then(function(){return afb('PUT',path,{'.sv':{increment:-price}}).then(null,function(e){afb('PATCH','orders/'+enc(o.id),{refunded:true}).catch(function(){});throw e})}).then(function(){o._rfBusy=false;o.refunded=false;toast('৳'+price+' আবার ওয়ালেট থেকে কেটে নেওয়া হয়েছে');render()}).catch(function(e){o._rfBusy=false;toast(errMsg(e))});
     }
   }
   /* নতুন Add Money অনুরোধ এলে নিজে থেকে দেখাবে */
