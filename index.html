@@ -4331,7 +4331,15 @@ setInterval(fetchFreshAccountConfig, 15000);
     });}
     var types=acc.types.filter(function(t){return t.on});
     if(!acc.on||!types.length){cx.accType=null;draw(fieldsOf(c),fbox);
-      /* কাস্টম কার্ডে 'আপনার গেম আইডির নাম চেক করুন' বাটন দেখানো হয় না */
+      /* শুধু Free Fire Top Up Event: Twilight কার্ডে নাম চেক বাটন */
+      var ci=document.getElementById('cxF0');
+      if(ci&&window.rgBindNameCheck&&/free\s*fire.*twilight/i.test(c.name||'')){
+        ci.setAttribute('inputmode','numeric');
+        var cb=document.createElement('button');cb.type='button';cb.className='btn';cb.id='cxChk';
+        var cn=document.createElement('div');cn.className='pname';
+        ci.parentNode.appendChild(cb);ci.parentNode.appendChild(cn);
+        window.rgBindNameCheck(cb,ci,cn);
+      }
     }
     else{
       var lab=document.createElement('label');lab.className='lbl';lab.htmlFor='cxAcc';lab.textContent='Account Type';
