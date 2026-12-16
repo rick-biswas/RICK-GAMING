@@ -4678,7 +4678,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       +(S.homeDirty?'<p class="ad-note" style="color:#b45309;margin-top:8px"><b>⚠ সেভ না করা পরিবর্তন আছে</b></p>':'')+'</div>';
     H.sections.forEach(function(s,si){
       h+='<div class="ad-card"><div class="ad-sech"><input class="ad-search" data-st="'+si+'" value="'+esc(s.title)+'" placeholder="সেকশনের নাম"><button class="ad-btn" data-secmv="'+si+'" data-d="-1">↑</button><button class="ad-btn" data-secmv="'+si+'" data-d="1">↓</button><button class="ad-btn no" data-secdel="'+si+'">✕</button></div>'
-        +'<div class="ad-acts" style="margin:10px 0"><button class="ad-btn pri" data-cadd="'+si+'">＋ এই সেকশনে নতুন কার্ড</button></div>';
+        +'<div class="ad-acts" style="margin:10px 0"><button class="ad-btn pri" data-cadd="'+si+'" data-top="1">＋ এই সেকশনে নতুন কার্ড</button></div>';
       if(!s.cards.length)h+='<p class="ad-note" style="margin:10px 0">এই সেকশনে কোনো কার্ড নেই।</p>';
       s.cards.forEach(function(c){
         var open=S.openCard===c.id;
@@ -4735,7 +4735,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     all('[data-cedit]',function(b){b.onclick=function(){S.openCard=S.openCard===b.dataset.cedit?null:b.dataset.cedit;render();var ed=root.querySelector('.ad-ed');if(ed)ed.parentNode.scrollIntoView({block:'start',behavior:'smooth'})}});
     all('[data-cadd]',function(b){b.onclick=function(){
       var c={id:'k'+uid6(),name:'নতুন কার্ড',img:'',tag:'২ সেকেন্ডে টপআপ',fields:[{l:'Your Player ID',t:'number',r:1}],rules:'',packages:[{d:'প্যাকেজ ১',p:0}]};
-      H.sections[+b.dataset.cadd].cards.push(c);S.openCard=c.id;dirty();render();toast('নতুন কার্ড যোগ হয়েছে — নাম, ছবি ও দাম দিন');
+      H.sections[+b.dataset.cadd].cards[b.dataset.top?'unshift':'push'](c);S.openCard=c.id;dirty();render();toast('নতুন কার্ড যোগ হয়েছে — নাম, ছবি ও দাম দিন');
     }});
     all('[data-chide]',function(b){b.onclick=function(){var l=loc(b.dataset.chide);if(l){l.c.hidden=!l.c.hidden;dirty();render()}}});
     all('[data-cdel]',function(b){b.onclick=function(){var l=loc(b.dataset.cdel);if(!l)return;if(!confirm('"'+l.c.name+'" কার্ডটি মুছে ফেলবেন?'))return;l.arr.splice(l.i,1);S.openCard=null;dirty();render()}});
