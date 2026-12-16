@@ -4672,7 +4672,8 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'<div class="ad-acts"><button class="ad-btn pri" id="adHSave">সেভ করুন</button><button class="ad-btn" id="adSecAdd">＋ নতুন সেকশন</button><button class="ad-btn gh" id="adHReset">ডিফল্টে ফিরুন</button></div>'
       +(S.homeDirty?'<p class="ad-note" style="color:#b45309;margin-top:8px"><b>⚠ সেভ না করা পরিবর্তন আছে</b></p>':'')+'</div>';
     H.sections.forEach(function(s,si){
-      h+='<div class="ad-card"><div class="ad-sech"><input class="ad-search" data-st="'+si+'" value="'+esc(s.title)+'" placeholder="সেকশনের নাম"><button class="ad-btn" data-secmv="'+si+'" data-d="-1">↑</button><button class="ad-btn" data-secmv="'+si+'" data-d="1">↓</button><button class="ad-btn no" data-secdel="'+si+'">✕</button></div>';
+      h+='<div class="ad-card"><div class="ad-sech"><input class="ad-search" data-st="'+si+'" value="'+esc(s.title)+'" placeholder="সেকশনের নাম"><button class="ad-btn" data-secmv="'+si+'" data-d="-1">↑</button><button class="ad-btn" data-secmv="'+si+'" data-d="1">↓</button><button class="ad-btn no" data-secdel="'+si+'">✕</button></div>'
+        +'<div class="ad-acts" style="margin:10px 0"><button class="ad-btn pri" data-cadd="'+si+'">＋ এই সেকশনে নতুন কার্ড</button></div>';
       if(!s.cards.length)h+='<p class="ad-note" style="margin:10px 0">এই সেকশনে কোনো কার্ড নেই।</p>';
       s.cards.forEach(function(c){
         var open=S.openCard===c.id;
