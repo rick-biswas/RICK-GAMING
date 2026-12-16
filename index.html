@@ -4583,7 +4583,8 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'<div class="ad-card"><b>সাম্প্রতিক অর্ডার</b>'+(latest.length?latest.map(function(x){return '<div class="ad-row rg-recent"><span>#'+esc(x.id)+' · '+esc(x.package)+'</span><b>'+money(x.price)+' · '+esc(x.status)+'</b></div>'}).join(''):'<div class="ad-empty">এখনো কোনো অর্ডার নেই</div>')+'</div>';
   }
   function adUidRow(x,u){
-    return '<div class="ad-row"><span>Player UID</span><b class="ad-pnm">'+(x.name?esc(x.name):(NMF[u]?'<i data-nmretry="'+esc(u)+'" style="font-weight:600;color:#b45309;cursor:pointer">নাম আসেনি — চাপুন, আবার চেষ্টা</i>':'<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>'))+'</b><b data-copy="'+esc(u)+'" style="cursor:pointer">'+esc(u)+'</b></div>';
+    var nm=x.name||NMC[u]||nmLocal(u);
+    return '<div class="ad-row"><span>Player UID</span><b class="ad-pnm">'+(nm?esc(nm):(NMF[u]?'<i data-nmretry="'+esc(u)+'" style="font-weight:600;color:#b45309;cursor:pointer">নাম আসেনি — চাপুন, আবার চেষ্টা</i>':'<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>'))+'</b><b data-copy="'+esc(u)+'" style="cursor:pointer">'+esc(u)+'</b></div>';
   }
   function ordersView(o){
     setTimeout(fillNames,0);
