@@ -7,7 +7,6 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<link rel="preconnect" href="https://rick-biswas-80bcc-default-rtdb.firebaseio.com" crossorigin>
 <link rel="icon" type="image/jpeg" href="Main logo.jpg">
 <link rel="shortcut icon" href="Main logo.jpg">
 <link rel="apple-touch-icon" href="Main logo.jpg">
@@ -948,8 +947,6 @@ html.rg-guest .gnav{display:grid;position:fixed;left:0;right:0;bottom:0;width:10
 body.pg-on .gnav{display:none!important}
 @media(min-width:760px){.gnav{display:none!important}}
 html.rg-wait img{opacity:0!important;transition:none!important}
-html.rg-wait #homeCards{visibility:hidden}
-html.rg-wait .avatar img,html.rg-wait .logo img{opacity:1!important}
 html.rg-live img{transition:opacity .22s ease}
 html.rg-hash:not(.rg-routed) #homeView,html.rg-hash:not(.rg-routed) #siteFooter{display:none!important}
 .rg-modal{position:fixed;inset:0;z-index:9999;background:rgba(8,18,40,.62);display:none;align-items:flex-end;justify-content:center;padding:14px}
@@ -1330,7 +1327,7 @@ footer{padding-bottom:170px}
 
 
 
-<script>document.documentElement.classList.add('rg-wait');setTimeout(function(){document.documentElement.classList.remove('rg-wait')},900);
+<script>document.documentElement.classList.add('rg-wait');setTimeout(function(){document.documentElement.classList.remove('rg-wait')},6000);
 (function(){var R=document.documentElement,h=location.hash;if(h&&h!=='#')R.classList.add('rg-hash');setTimeout(function(){R.classList.add('rg-routed')},3000);window.addEventListener('load',function(){setTimeout(function(){R.classList.add('rg-live')},500)})})();</script>
 
 </head>
@@ -2607,18 +2604,14 @@ footer{padding-bottom:170px}
       }).catch(function(){});
     });
   };
-  /* localStorage ভরে গেলে (ছবি বড়) কনফিগ সেভ হয় না — তখন IndexedDB থেকে পড়ি, পেজ লোডের শুরুতেই */
-  RG._idbP=(RG.cfg&&RG.cfg.v)?null:IDB.get().then(function(c){
-    if(c&&c.v&&!(RG.cfg&&RG.cfg.v)){RG.cfg=c;try{RG.applyAll(c,false)}catch(e){}return true}
-    return false;
-  });
   RG.applyAll(null,false);
   document.addEventListener('DOMContentLoaded',function(){
     RG.applyAll(null,false);
     if(RG.cfg&&RG.cfg.v)RG.ready();            /* সেভ করা কনফিগ আছে — সঙ্গে সঙ্গে দেখাও */
-    else if(RG._idbP)RG._idbP.then(function(ok){if(ok){RG.applyAll(null,false);RG.ready()}});
-    (RG._idbP||Promise.resolve()).then(function(){RG.pull()});   /* ক্যাশ পড়া শেষ হলে তবেই সার্ভারের সাথে মেলাও — অকারণে বড় কনফিগ নামবে না */
-    RG.syncStatus(true);
+    else IDB.get().then(function(c){            /* localStorage-এ না থাকলে IndexedDB থেকে */
+      if(c&&c.v&&!(RG.cfg&&RG.cfg.v)){RG.cfg=c;RG.applyAll(c,false);RG.ready()}
+    });
+    RG.pull();RG.syncStatus(true);
   });
   /* অ্যাপে ফিরে এলে/নেট ফিরলে সঙ্গে সঙ্গে আপডেট আনো */
   document.addEventListener('visibilitychange',function(){if(!document.hidden){RG.pull();RG.syncStatus(false)}});
@@ -4081,7 +4074,9 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
   function clearDetail(box){ var n=box.nextElementSibling; if(n&&n.classList.contains('ucd')){ n.className='ucd'; n.textContent=''; } }
 
-  function bindCheck(ids,btn,inp,box){
+  PAGES.forEach(function(ids){
+    var btn=document.getElementById(ids[0]), inp=document.getElementById(ids[1]), box=document.getElementById(ids[2]);
+    if(!btn||!inp||!box) return;
     var token=0, isUc=(ids[0]==='ucChk'), LBL=isUc?'আপনার গেম আইডির ইনফো চেক করুন':LABEL, NODATA='এই আইডির কোন ডাটা নাই';
     var pft; inp.addEventListener('input',function(){ token++; btn.disabled=false; btn.textContent=LBL; if(isUc) clearDetail(box);
       clearTimeout(pft); var v=inp.value.trim(); if(/^\d{8,12}$/.test(v)) pft=setTimeout(function(){ getPlayer(v).catch(function(){}); },700); });
@@ -4110,12 +4105,6 @@ setInterval(fetchFreshAccountConfig, 15000);
           if(my===token){ btn.disabled=false; btn.textContent=LBL; }
         });
     };
-  }
-  window.rgBindNameCheck=function(btn,inp,box){ btn.textContent=LABEL; bindCheck(['cxChk'],btn,inp,box); };
-  PAGES.forEach(function(ids){
-    var btn=document.getElementById(ids[0]), inp=document.getElementById(ids[1]), box=document.getElementById(ids[2]);
-    if(!btn||!inp||!box) return;
-    bindCheck(ids,btn,inp,box);
   });
 })();
 </script>
@@ -4294,14 +4283,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       w.appendChild(lb);w.appendChild(ip);box.appendChild(w);
     });}
     var types=acc.types.filter(function(t){return t.on});
-    if(!acc.on||!types.length){cx.accType=null;draw(fieldsOf(c),fbox);
-      var f0=document.getElementById('cxF0'),w0=f0&&f0.parentNode;
-      if(f0&&f0.dataset.t!=='password'&&window.rgBindNameCheck){
-        var cb=document.createElement('button');cb.type='button';cb.className='btn';cb.id='cxChk';
-        var pn=document.createElement('div');pn.className='pname';pn.id='cxPname';
-        w0.appendChild(cb);w0.appendChild(pn);window.rgBindNameCheck(cb,f0,pn);
-      }
-    }
+    if(!acc.on||!types.length){cx.accType=null;draw(fieldsOf(c),fbox);}
     else{
       var lab=document.createElement('label');lab.className='lbl';lab.htmlFor='cxAcc';lab.textContent='Account Type';
       var sel=document.createElement('select');sel.className='inp';sel.id='cxAcc';
