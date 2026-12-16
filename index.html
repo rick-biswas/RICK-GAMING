@@ -1409,11 +1409,11 @@ footer{padding-bottom:170px}
     <a class="card" href="#weekly-lite" data-open="weekly-lite"><div class="thumb ph"><img src="WEEKLY LITE.jpg" alt="Weekly Lite" decoding="async"></div><p>Weekly Lite</p></a>
     <a class="card" href="#level-up-pass" data-open="level-up-pass"><div class="thumb ph"><img src="LEVEL UP PASS.jpg" alt="Level Up Pass" decoding="async"></div><p>Level Up Pass</p></a>
     <a class="card" href="#indonesia-server" data-open="indonesia-server"><div class="thumb ph"><img src="INDONESIA SERVER.jpg" alt="Indonesia Server" decoding="async"></div><p>Indonesia Server</p></a>
+    <a class="card" href="#uid-checker" data-open="uid-checker"><div class="thumb ph"><img src="uid checker.jpg" alt="UID Checker" decoding="async"></div><p>UID Checker</p></a>
   </div>
 
   <div class="sec"><h2><em>SPECIAL OFFERS &amp; TOPUP</em></h2></div>
   <div class="grid">
-    <a class="card" href="#uid-checker" data-open="uid-checker"><div class="thumb ph"><img src="uid checker.jpg" alt="UID Checker" decoding="async"></div><p>UID Checker</p></a>
   </div>
   </div>
 
@@ -2478,8 +2478,8 @@ footer{padding-bottom:170px}
   RG.defaultHome=function(){
     function b(id){return{id:id,b:1,name:RG.builtins[id].name}}
     return{sections:[
-      {id:'s1',title:'FREE FIRE TOPUP',cards:['ff-likes','uid-topup','weekly-monthly','weekly-lite','level-up-pass','indonesia-server'].map(b)},
-      {id:'s2',title:'SPECIAL OFFERS & TOPUP',cards:[b('uid-checker')].concat(RG.extraGameCards.map(function(c){return JSON.parse(JSON.stringify(c))}))}
+      {id:'s1',title:'FREE FIRE TOPUP',cards:['ff-likes','uid-topup','weekly-monthly','weekly-lite','level-up-pass','indonesia-server','uid-checker'].map(b)},
+      {id:'s2',title:'SPECIAL OFFERS & TOPUP',cards:RG.extraGameCards.map(function(c){return JSON.parse(JSON.stringify(c))})}
     ]};
   };
   RG.placeholder=function(n){
@@ -2495,6 +2495,12 @@ footer{padding-bottom:170px}
   RG.fixTitles=function(h){if(h&&Array.isArray(h.sections))h.sections.forEach(function(s){if(s&&String(s.title||'').trim().toUpperCase()==='UID CHECKER')s.title='SPECIAL OFFERS & TOPUP'})};
   RG.applyCards=function(c){
     var h=(c||RG.cfg).home, root=document.getElementById('homeCards');RG.fixTitles(h);
+    /* UID Checker কার্ড প্রথম সেকশনের শেষে (Level Up Pass এর নিচের খালি ঘরে) একবার সরানো হয় */
+    if(h&&Array.isArray(h.sections)&&h.sections.length&&!h._ucMoved){
+      var _uc=null;
+      h.sections.forEach(function(sc){if(!Array.isArray(sc.cards))return;sc.cards=sc.cards.filter(function(cd){if(cd&&cd.b&&cd.id==='uid-checker'){_uc=cd;return false}return true})});
+      if(_uc){var _f=h.sections[0];_f.cards=Array.isArray(_f.cards)?_f.cards:[];_f.cards.push(_uc);h._ucMoved=1}
+    }
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
     var im=(c||RG.cfg).images||{};
     var sig=JSON.stringify(h);
