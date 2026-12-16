@@ -4266,6 +4266,12 @@ setInterval(fetchFreshAccountConfig, 15000);
  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  /* প্লেয়ারের নাম: UID দিয়ে নাম এনে অর্ডারের সাথে সেভ করে (একবার আনা নাম মনে রাখে) */
  const NK='rgNameCacheV1',tried={},pending={};
+ /* যে অর্ডারের Free Fire UID আছে সেটা ফেরত দেয় (সাধারণ অর্ডার + Free Fire কার্ডের ID ফিল্ড) */
+ window.rgGameUid=function(o){
+  if(!o.fields||!o.fields.length)return String(o.uid||'');
+  const f=o.fields[0],v=String(f.v||'').trim();
+  return /free\s*fire/i.test(o.package||'')&&f.t!=='password'&&/আইডি কোড|Player ID|UID/i.test(f.l||'')&&/^\d{8,12}$/.test(v)?v:'';
+ };
  function nameCache(){try{return JSON.parse(localStorage.getItem(NK)||'{}')}catch(e){return {}}}
  function lookupName(uid){
   const c=nameCache();if(c[uid])return Promise.resolve(c[uid]);
@@ -4284,7 +4290,7 @@ setInterval(fetchFreshAccountConfig, 15000);
    if(window.RG&&RG.fb)RG.fb('PATCH','orders/'+encodeURIComponent(id),{name:n}).catch(()=>{});
   });
  }
- function render(){const list=$('orList'),empty=$('orEmpty');if(!list||!empty)return;const arr=read().slice().reverse();list.innerHTML='';empty.style.display=arr.length?'none':'flex';arr.forEach(o=>{const d=new Date(o.createdAt),date=d.toLocaleDateString('en-GB'),time=d.toLocaleTimeString('en-US');const el=document.createElement('article');el.className='or-card';const cls=o.status==='Pending'?'pending':(o.status==='Cancelled'?'cancelled':'');const nm=o.name?esc(o.name):((!o.fields&&(!tried[o.id]||pending[o.uid]))?'…':'');el.innerHTML=`<div class="or-hd"><span class="or-ico">▣</span><div class="or-id">Order #${esc(o.id)}</div><span class="or-st ${cls}">${esc(o.status)}</span></div><div class="or-dates"><div class="or-dt"><span class="di">▦</span><div><small>Order Date</small><b>${date}</b><span>${time}</span></div></div><div class="or-dt"><span class="di">↻</span><div><small>Updated</small><b>${esc(o.updatedDate||date)}</b><span>${esc(o.updatedTime||time)}</span></div></div></div><div class="or-rows"><div class="or-row"><span>Package</span><b>${esc(o.package)}</b></div><div class="or-row"><span>Total Price</span><b>৳${Number(o.price).toFixed(2)}</b></div><div class="or-row or-pid${String(o.uid).indexOf('@')>0?' rg-mail':''}"><span>${o.fields&&o.fields[0]&&!/আইডি কোড|Player ID/i.test(o.fields[0].l)?esc(o.fields[0].l):'Player ID'}</span><b class="pid">${o.fields&&o.fields[0]&&o.fields[0].t==='password'?'••••••':esc(o.fields&&o.fields[0]?o.fields[0].v:o.uid)}</b><b class="pnm">${nm}</b></div>${(o.fields||[]).slice(1).map(f=>`<div class="or-row${String(f.v).indexOf('@')>0?' rg-mail':''}"><span>${esc(f.l)}</span><b${/^\+?\d{6,15}$/.test(f.v)?' class="num"':''}>${f.t==='password'?'••••••':esc(f.v||'-')}</b></div>`).join('')}<div class="or-row"><span>Payment</span><b>${esc(o.method)} · ${esc(o.trx)}</b></div></div>${o.note?`<div class="or-note"><b>💬 RICK-GAMING-TOP-UP-MY-ORDERS</b><p>${esc(o.note)}</p></div>`:''}`;list.appendChild(el)});arr.slice(0,10).forEach(o=>{if(!o.name&&o.uid&&!o.fields&&!tried[o.id]){tried[o.id]=1;attachName(o.id,o.uid)}});}
+ function render(){const list=$('orList'),empty=$('orEmpty');if(!list||!empty)return;const arr=read().slice().reverse();list.innerHTML='';empty.style.display=arr.length?'none':'flex';arr.forEach(o=>{const d=new Date(o.createdAt),date=d.toLocaleDateString('en-GB'),time=d.toLocaleTimeString('en-US');const el=document.createElement('article');el.className='or-card';const cls=o.status==='Pending'?'pending':(o.status==='Cancelled'?'cancelled':'');const nm=o.name?esc(o.name):((rgGameUid(o)&&(!tried[o.id]||pending[rgGameUid(o)]))?'…':'');el.innerHTML=`<div class="or-hd"><span class="or-ico">▣</span><div class="or-id">Order #${esc(o.id)}</div><span class="or-st ${cls}">${esc(o.status)}</span></div><div class="or-dates"><div class="or-dt"><span class="di">▦</span><div><small>Order Date</small><b>${date}</b><span>${time}</span></div></div><div class="or-dt"><span class="di">↻</span><div><small>Updated</small><b>${esc(o.updatedDate||date)}</b><span>${esc(o.updatedTime||time)}</span></div></div></div><div class="or-rows"><div class="or-row"><span>Package</span><b>${esc(o.package)}</b></div><div class="or-row"><span>Total Price</span><b>৳${Number(o.price).toFixed(2)}</b></div><div class="or-row or-pid${String(o.uid).indexOf('@')>0?' rg-mail':''}"><span>${o.fields&&o.fields[0]&&!/আইডি কোড|Player ID/i.test(o.fields[0].l)?esc(o.fields[0].l):'Player ID'}</span><b class="pid">${o.fields&&o.fields[0]&&o.fields[0].t==='password'?'••••••':esc(o.fields&&o.fields[0]?o.fields[0].v:o.uid)}</b><b class="pnm">${nm}</b></div>${(o.fields||[]).slice(1).map(f=>`<div class="or-row${String(f.v).indexOf('@')>0?' rg-mail':''}"><span>${esc(f.l)}</span><b${/^\+?\d{6,15}$/.test(f.v)?' class="num"':''}>${f.t==='password'?'••••••':esc(f.v||'-')}</b></div>`).join('')}<div class="or-row"><span>Payment</span><b>${esc(o.method)} · ${esc(o.trx)}</b></div></div>${o.note?`<div class="or-note"><b>💬 RICK-GAMING-TOP-UP-MY-ORDERS</b><p>${esc(o.note)}</p></div>`:''}`;list.appendChild(el)});arr.slice(0,10).forEach(o=>{const g=rgGameUid(o);if(!o.name&&g&&!tried[o.id]){tried[o.id]=1;attachName(o.id,g)}});}
  window.renderOrders=render;
  window.rgOpenPay=function(o){if(window.rgCheckout)return window.rgCheckout({package:o.package,price:o.price,uid:o.uid,fields:o.fields,viewId:'cxView'});current={package:o.package,price:o.price,viewId:'cxView',fields:o.fields,uid:o.uid};$('rgSummary').textContent=o.package+' — ৳'+o.price;$('rgUid').style.display='none';var lb=document.querySelector('label[for="rgUid"]');if(lb)lb.style.display='none';$('rgTrx').value='';$('rgPayModal').classList.add('show');};
  document.addEventListener('click',function(e){const b=e.target.closest('a[id$="Buy"],button[id$="Buy"],#buyBtn');if(!b)return;const id=b.id.replace(/Buy$/,'');const view=b.closest('main');if(!view)return;e.preventDefault();e.stopImmediatePropagation();const chosen=view.querySelector('.pk.on');const inp=view.querySelector('input[id$="Inp"],#uid');const pkg=chosen?.dataset.name||'Selected package';const price=Number(chosen?.dataset.price||0);if(!chosen){alert('আগে একটি প্যাকেজ সিলেক্ট করুন');return;}if(window.rgCheckout){window.rgCheckout({package:pkg,price:price,uid:((inp&&inp.value)||'').trim(),viewId:view.id});return;}current={package:pkg,price,viewId:view.id};$('rgSummary').textContent=pkg+' — ৳'+price;$('rgUid').value=inp?.value||'';$('rgUid').style.display='';{const lb=document.querySelector('label[for="rgUid"]');if(lb)lb.style.display='';}$('rgTrx').value='';$('rgPayModal').classList.add('show');},true);
@@ -4292,7 +4298,7 @@ setInterval(fetchFreshAccountConfig, 15000);
  updatePayNumber();
  $('rgCopy').onclick=()=>{const n=$('rgNumber').textContent.trim();if(navigator.clipboard?.writeText)navigator.clipboard.writeText(n).then(()=>$('rgCopy').textContent='কপি হয়েছে').catch(()=>alert(n));else alert(n)};
  $('rgClose').onclick=()=>$('rgPayModal').classList.remove('show');
- $('rgSubmit').onclick=()=>{const ex=current&&current.fields;const uid=ex?String(current.uid||'-'):$('rgUid').value.trim(),trx=$('rgTrx').value.trim();if(!ex&&uid.length<6){alert('সঠিক Player UID দিন');return}if(trx.length<5){alert('সঠিক Transaction ID দিন');return}if(!current)return;const arr=read();const id='RG'+Date.now().toString().slice(-8);arr.push({id,package:current.package,price:current.price,uid,name:(!ex&&nameCache()[uid])||undefined,fields:ex||undefined,method,trx,status:'Pending',createdAt:new Date().toISOString()});save(arr);window.RG&&RG.sendOrder(arr[arr.length-1]);if(!ex)setTimeout(()=>{tried[id]=1;attachName(id,uid)},2500);$('rgPayModal').classList.remove('show');render();location.hash='my-orders';alert('অর্ডার জমা হয়েছে। Status: Pending');};
+ $('rgSubmit').onclick=()=>{const ex=current&&current.fields;const uid=ex?String(current.uid||'-'):$('rgUid').value.trim(),trx=$('rgTrx').value.trim();if(!ex&&uid.length<6){alert('সঠিক Player UID দিন');return}if(trx.length<5){alert('সঠিক Transaction ID দিন');return}if(!current)return;const arr=read();const id='RG'+Date.now().toString().slice(-8);arr.push({id,package:current.package,price:current.price,uid,name:(!ex&&nameCache()[uid])||undefined,fields:ex||undefined,method,trx,status:'Pending',createdAt:new Date().toISOString()});save(arr);window.RG&&RG.sendOrder(arr[arr.length-1]);const g=rgGameUid(arr[arr.length-1]);if(g)setTimeout(()=>{tried[id]=1;attachName(id,g)},2500);$('rgPayModal').classList.remove('show');render();location.hash='my-orders';alert('অর্ডার জমা হয়েছে। Status: Pending');};
  document.addEventListener('DOMContentLoaded',render);window.addEventListener('hashchange',render);window.addEventListener('rg-auth',render);setTimeout(render,500);
 })();
 </script>
@@ -4576,6 +4582,9 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'<div class="ad-card"><b>গত ৭ দিনের অর্ডার</b><div class="ad-chart">'+days.map(function(k){return '<div class="ad-bar"><span>'+k.n+'</span><i style="height:'+Math.round(k.n/mx*100)+'%"></i><span>'+names[k.d.getDay()]+'</span></div>'}).join('')+'</div></div>'
       +'<div class="ad-card"><b>সাম্প্রতিক অর্ডার</b>'+(latest.length?latest.map(function(x){return '<div class="ad-row rg-recent"><span>#'+esc(x.id)+' · '+esc(x.package)+'</span><b>'+money(x.price)+' · '+esc(x.status)+'</b></div>'}).join(''):'<div class="ad-empty">এখনো কোনো অর্ডার নেই</div>')+'</div>';
   }
+  function adUidRow(x,u){
+    return '<div class="ad-row"><span>Player UID</span><b class="ad-pnm">'+(x.name?esc(x.name):(NMF[u]?'<i data-nmretry="'+esc(u)+'" style="font-weight:600;color:#b45309;cursor:pointer">নাম আসেনি — চাপুন, আবার চেষ্টা</i>':'<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>'))+'</b><b data-copy="'+esc(u)+'" style="cursor:pointer">'+esc(u)+'</b></div>';
+  }
   function ordersView(o){
     setTimeout(fillNames,0);
     var q=S.q.trim().toLowerCase();
@@ -4586,7 +4595,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       +(list.length?list.map(function(x){
         return '<div class="ad-card"><div class="ad-ord-h"><b>Order #'+esc(x.id)+'</b><span class="ad-st '+esc(x.status)+'">'+esc(x.status)+'</span></div>'
         +'<div class="ad-row"><span>Package</span><b>'+esc(x.package)+'</b></div><div class="ad-row"><span>Price</span><b>'+money(x.price)+'</b></div>'
-        +(x.fields&&x.fields.length?x.fields.map(function(f){return '<div class="ad-row'+(String(f.v).indexOf('@')>0?' rg-mail':'')+'"><span>'+esc(f.l)+'</span><b'+(/^\+?\d{6,15}$/.test(f.v)?' class="num"':'')+' data-copy="'+esc(f.v)+'" style="cursor:pointer">'+esc(f.v||'-')+'</b></div>'}).join(''):'<div class="ad-row"><span>Player UID</span><b class="ad-pnm">'+(x.name?esc(x.name):(NMF[x.uid]?'<i data-nmretry="'+esc(x.uid)+'" style="font-weight:600;color:#b45309;cursor:pointer">নাম আসেনি — চাপুন, আবার চেষ্টা</i>':'<i style="opacity:.5;font-weight:600">নাম খোঁজা হচ্ছে…</i>'))+'</b><b>'+esc(x.uid)+'</b></div>')+(x.method==='Wallet Pay'?'<div class="ad-row"><span>Payment</span><b>Wallet Pay (ব্যালেন্স থেকে কাটা)'+(x.refunded?' · ফেরত দেওয়া হয়েছে':'')+'</b></div>':'<div class="ad-row"><span>'+esc(x.method)+' TrxID</span><b>'+esc(x.trx)+'</b></div>')
+        +(x.fields&&x.fields.length?x.fields.map(function(f,i){if(i===0&&rgGameUid(x))return adUidRow(x,rgGameUid(x));return '<div class="ad-row'+(String(f.v).indexOf('@')>0?' rg-mail':'')+'"><span>'+esc(f.l)+'</span><b'+(/^\+?\d{6,15}$/.test(f.v)?' class="num"':'')+' data-copy="'+esc(f.v)+'" style="cursor:pointer">'+esc(f.v||'-')+'</b></div>'}).join(''):adUidRow(x,x.uid))+(x.method==='Wallet Pay'?'<div class="ad-row"><span>Payment</span><b>Wallet Pay (ব্যালেন্স থেকে কাটা)'+(x.refunded?' · ফেরত দেওয়া হয়েছে':'')+'</b></div>':'<div class="ad-row"><span>'+esc(x.method)+' TrxID</span><b>'+esc(x.trx)+'</b></div>')
         +'<div class="ad-row"><span>তারিখ</span><b>'+fmt(x.createdAt)+'</b></div><div class="ad-note"><label class="ad-field" style="display:block;margin:12px 0 6px;font-weight:800;font-size:13px">💬 কাস্টমারকে মেসেজ / কারণ (অর্ডার পেজে দেখাবে)</label><textarea class="ad-search" rows="2" data-note="'+esc(x.id)+'" placeholder="যেমন: টাকা পাইনি / ভুল UID / পরে চেষ্টা করুন…">'+esc(S.draft&&S.draft[x.id]!==undefined?S.draft[x.id]:(x.note||''))+'</textarea><button class="ad-btn pri" style="margin-top:8px" data-notesave="'+esc(x.id)+'">💾 মেসেজ সেভ</button></div><div class="ad-acts">'
         +(x.status!=='Completed'?'<button class="ad-btn ok" data-act="Completed" data-id="'+esc(x.id)+'">✓ Complete</button>':'')
         +(x.status!=='Cancelled'?'<button class="ad-btn no" data-act="Cancelled" data-id="'+esc(x.id)+'">✕ Cancel</button>':'')
@@ -4634,18 +4643,19 @@ setInterval(fetchFreshAccountConfig, 15000);
   function fillNames(){
     nmWarm();
     S.orders.forEach(function(x){
-      if(x.name&&x.uid)NMC[x.uid]=x.name;
-      if(x.name||x.fields||!x.uid||NMT[x.uid]||NMF[x.uid])return;
-      if(NMC[x.uid]){x.name=NMC[x.uid];return}
-      var lc=nmLocal(x.uid); if(lc){NMC[x.uid]=lc;x.name=lc;return}
-      NMT[x.uid]=1;
-      nmAttempt(x.uid,0).then(function(n){
-        NMC[x.uid]=n;delete NMT[x.uid];delete NMF[x.uid];
-        try{var c=JSON.parse(localStorage.getItem('rgNameCacheV1')||'{}');c[x.uid]=n;localStorage.setItem('rgNameCacheV1',JSON.stringify(c))}catch(e){}
-        S.orders.forEach(function(y){if(y.uid===x.uid&&!y.name&&!y.fields){y.name=n;afb('PATCH','orders/'+encodeURIComponent(y.id),{name:n}).catch(function(){})}});
+      var u=rgGameUid(x);
+      if(x.name&&u)NMC[u]=x.name;
+      if(x.name||!u||NMT[u]||NMF[u])return;
+      if(NMC[u]){x.name=NMC[u];return}
+      var lc=nmLocal(u); if(lc){NMC[u]=lc;x.name=lc;return}
+      NMT[u]=1;
+      nmAttempt(u,0).then(function(n){
+        NMC[u]=n;delete NMT[u];delete NMF[u];
+        try{var c=JSON.parse(localStorage.getItem('rgNameCacheV1')||'{}');c[u]=n;localStorage.setItem('rgNameCacheV1',JSON.stringify(c))}catch(e){}
+        S.orders.forEach(function(y){if(rgGameUid(y)===u&&!y.name){y.name=n;afb('PATCH','orders/'+encodeURIComponent(y.id),{name:n}).catch(function(){})}});
         nmRerender();
       },function(){
-        delete NMT[x.uid];NMF[x.uid]=1;nmRerender();
+        delete NMT[u];NMF[u]=1;nmRerender();
       });
     });
   }
