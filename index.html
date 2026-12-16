@@ -3211,7 +3211,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     var lv=document.getElementById('wlView'); if(lv) lv.hidden=!onWl;
     var uv2=document.getElementById('luView'); if(uv2) uv2.hidden=!onLu;
     var uv3=document.getElementById('inView'); if(uv3) uv3.hidden=!onIn;
-    document.documentElement.classList.add('rg-routed');
+    if(!/^#c-/.test(location.hash))document.documentElement.classList.add('rg-routed');
     window.scrollTo(0,0);
   }
   document.querySelectorAll('[data-open="ff-likes"]').forEach(function(a){
@@ -4349,7 +4349,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     var c=RG.findCard(decodeURIComponent(m[1]));
     if(!c){cx.hidden=true;return}
     home.hidden=true;foot.hidden=true;cx.hidden=false;
-    var was=curId;fill(c);
+    var was=curId;fill(c);document.documentElement.classList.add('rg-routed');
     ['ffView','uidView','wmView','wlView','luView','inView','ucView','orView','cdView','acView','trView','ctView'].forEach(function(id){var e=document.getElementById(id);if(e)e.hidden=true});
     if(was!==c.id)window.scrollTo(0,0);
   }
