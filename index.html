@@ -4074,9 +4074,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
   function clearDetail(box){ var n=box.nextElementSibling; if(n&&n.classList.contains('ucd')){ n.className='ucd'; n.textContent=''; } }
 
-  PAGES.forEach(function(ids){
-    var btn=document.getElementById(ids[0]), inp=document.getElementById(ids[1]), box=document.getElementById(ids[2]);
-    if(!btn||!inp||!box) return;
+  function bindCheck(ids,btn,inp,box){
     var token=0, isUc=(ids[0]==='ucChk'), LBL=isUc?'আপনার গেম আইডির ইনফো চেক করুন':LABEL, NODATA='এই আইডির কোন ডাটা নাই';
     var pft; inp.addEventListener('input',function(){ token++; btn.disabled=false; btn.textContent=LBL; if(isUc) clearDetail(box);
       clearTimeout(pft); var v=inp.value.trim(); if(/^\d{8,12}$/.test(v)) pft=setTimeout(function(){ getPlayer(v).catch(function(){}); },700); });
@@ -4105,6 +4103,12 @@ setInterval(fetchFreshAccountConfig, 15000);
           if(my===token){ btn.disabled=false; btn.textContent=LBL; }
         });
     };
+  }
+  window.rgBindNameCheck=function(btn,inp,box){ btn.textContent=LABEL; bindCheck(['cxChk'],btn,inp,box); };
+  PAGES.forEach(function(ids){
+    var btn=document.getElementById(ids[0]), inp=document.getElementById(ids[1]), box=document.getElementById(ids[2]);
+    if(!btn||!inp||!box) return;
+    bindCheck(ids,btn,inp,box);
   });
 })();
 </script>
@@ -4283,7 +4287,14 @@ setInterval(fetchFreshAccountConfig, 15000);
       w.appendChild(lb);w.appendChild(ip);box.appendChild(w);
     });}
     var types=acc.types.filter(function(t){return t.on});
-    if(!acc.on||!types.length){cx.accType=null;draw(fieldsOf(c),fbox);}
+    if(!acc.on||!types.length){cx.accType=null;draw(fieldsOf(c),fbox);
+      var f0=document.getElementById('cxF0'),w0=f0&&f0.parentNode;
+      if(f0&&f0.dataset.t!=='password'&&window.rgBindNameCheck){
+        var cb=document.createElement('button');cb.type='button';cb.className='btn';cb.id='cxChk';
+        var pn=document.createElement('div');pn.className='pname';pn.id='cxPname';
+        w0.appendChild(cb);w0.appendChild(pn);window.rgBindNameCheck(cb,f0,pn);
+      }
+    }
     else{
       var lab=document.createElement('label');lab.className='lbl';lab.htmlFor='cxAcc';lab.textContent='Account Type';
       var sel=document.createElement('select');sel.className='inp';sel.id='cxAcc';
