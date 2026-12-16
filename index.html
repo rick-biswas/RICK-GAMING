@@ -1036,6 +1036,20 @@ textarea.ad-search{resize:vertical}
 .ad-crb .ad-btn{flex:1;padding:9px 4px}
 .ad-cr img{width:52px;height:52px;object-fit:cover;border-radius:11px;background:#eef2f8;border:1px solid #e1e8f5}
 .ad-ed{margin-top:12px;padding-top:12px;border-top:1px dashed #d8e0ec}
+/* অ্যাডমিন: কার্ড গুলো হোম পেজের মতো ৩ কলামে সারিসারি */
+.ad-cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;align-items:start}
+.ad-cgrid .ad-crd{margin:0;padding:6px;min-width:0}
+.ad-cgrid .ad-cr{grid-template-columns:minmax(0,1fr);gap:6px}
+.ad-cgrid .ad-cr img{width:100%;height:auto;aspect-ratio:1/1;border-radius:10px}
+.ad-cgrid .ad-cr .ad-search{padding:7px 4px;font-size:11.5px;text-align:center;min-width:0;width:100%}
+.ad-cgrid .ad-crb{gap:3px}
+.ad-cgrid .ad-crb .ad-btn{flex:1;min-width:0;padding:8px 0;font-size:15px;text-align:center}
+.ad-cgrid .ad-crd .ad-note{font-size:11px;margin-top:4px!important;text-align:center}
+.ad-cgrid .ad-crd.open{grid-column:1/-1;padding:10px}
+.ad-cgrid .ad-crd.open .ad-cr{grid-template-columns:52px minmax(0,1fr);gap:8px}
+.ad-cgrid .ad-crd.open .ad-cr img{width:52px;height:52px;aspect-ratio:auto;border-radius:11px}
+.ad-cgrid .ad-crd.open .ad-cr .ad-search{padding:10px 12px;font-size:inherit;text-align:left}
+.ad-cgrid .ad-crd.open .ad-crb .ad-btn{padding:9px 4px;font-size:13px}
 select.ad-search{appearance:auto}
 .ad-ff{border:1px solid #e1e8f5;border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
 .ad-ffr{display:flex;gap:8px;align-items:center;margin-top:6px}
@@ -2493,14 +2507,16 @@ footer{padding-bottom:170px}
     return null;
   };
   RG.fixTitles=function(h){if(h&&Array.isArray(h.sections))h.sections.forEach(function(s){if(s&&String(s.title||'').trim().toUpperCase()==='UID CHECKER')s.title='SPECIAL OFFERS & TOPUP'})};
+  /* UID Checker কার্ড প্রথম সেকশনের শেষে একবার সরানো হয় (সাইট ও অ্যাডমিন দুই জায়গায় একই) */
+  RG.moveUc=function(h){
+    if(!h||!Array.isArray(h.sections)||!h.sections.length||h._ucMoved)return;
+    var uc=null;
+    h.sections.forEach(function(sc){var cs=Array.isArray(sc.cards)?sc.cards:(sc.cards&&typeof sc.cards==='object'?Object.values(sc.cards):[]);sc.cards=cs.filter(function(cd){if(cd&&cd.b&&cd.id==='uid-checker'){uc=cd;return false}return !!cd})});
+    if(uc){var f=h.sections[0];f.cards=Array.isArray(f.cards)?f.cards:[];f.cards.push(uc);h._ucMoved=1}
+  };
   RG.applyCards=function(c){
     var h=(c||RG.cfg).home, root=document.getElementById('homeCards');RG.fixTitles(h);
-    /* UID Checker কার্ড প্রথম সেকশনের শেষে (Level Up Pass এর নিচের খালি ঘরে) একবার সরানো হয় */
-    if(h&&Array.isArray(h.sections)&&h.sections.length&&!h._ucMoved){
-      var _uc=null;
-      h.sections.forEach(function(sc){if(!Array.isArray(sc.cards))return;sc.cards=sc.cards.filter(function(cd){if(cd&&cd.b&&cd.id==='uid-checker'){_uc=cd;return false}return true})});
-      if(_uc){var _f=h.sections[0];_f.cards=Array.isArray(_f.cards)?_f.cards:[];_f.cards.push(_uc);h._ucMoved=1}
-    }
+    RG.moveUc(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
     var im=(c||RG.cfg).images||{};
     var sig=JSON.stringify(h);
@@ -4693,7 +4709,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   function homeData(){
     if(!S.home){
       var h=(S.cfg.home&&Array.isArray(S.cfg.home.sections)&&S.cfg.home.sections.length)?S.cfg.home:RG.defaultHome();
-      S.home=JSON.parse(JSON.stringify(h));RG.fixTitles(S.home);
+      S.home=JSON.parse(JSON.stringify(h));RG.fixTitles(S.home);RG.moveUc(S.home);
     }
     if(RG.seedGameCards(S.home))S.homeDirty=true;
     function arr(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[]).filter(Boolean)}
@@ -4706,18 +4722,19 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
   function cardsView(){
     var H=homeData();
-    var h='<div class="ad-card"><b>হোম পেজের কার্ড ও সেকশন</b><p class="ad-note">কার্ডের নাম বদলান, ছবি বদলান, নতুন কার্ড/সেকশন যোগ করুন, ↑↓ দিয়ে সাজান। <b>পরিবর্তন করে শেষে অবশ্যই "সেভ করুন" চাপুন</b> — তখন সবার ফোনে লাইভ হবে।<br>✎ চাপলে ছবি, প্যাকেজ ও অন্যান্য সেটিং খুলবে। নতুন গেম কার্ডে প্যাকেজের দাম অ্যাডমিন থেকে সেট করুন।</p>'
+    var h='<div class="ad-card"><b>হোম পেজের কার্ড ও সেকশন</b><p class="ad-note">কার্ডের নাম বদলান, ছবি বদলান, নতুন কার্ড/সেকশন যোগ করুন, ↑↓ দিয়ে সাজান। <b>পরিবর্তন করে শেষে অবশ্যই "সেভ করুন" চাপুন</b> — তখন সবার ফোনে লাইভ হবে।<br>✎ চাপলে ছবি, প্যাকেজ ও অন্যান্য সেটিং খুলবে। ← → দিয়ে কার্ডের জায়গা বদলান। নতুন গেম কার্ডে প্যাকেজের দাম অ্যাডমিন থেকে সেট করুন।</p>'
       +'<div class="ad-acts"><button class="ad-btn pri" id="adHSave">সেভ করুন</button><button class="ad-btn" id="adSecAdd">＋ নতুন সেকশন</button><button class="ad-btn gh" id="adHReset">ডিফল্টে ফিরুন</button></div>'
       +(S.homeDirty?'<p class="ad-note" style="color:#b45309;margin-top:8px"><b>⚠ সেভ না করা পরিবর্তন আছে</b></p>':'')+'</div>';
     H.sections.forEach(function(s,si){
       h+='<div class="ad-card"><div class="ad-sech"><input class="ad-search" data-st="'+si+'" value="'+esc(s.title)+'" placeholder="সেকশনের নাম"><button class="ad-btn" data-secmv="'+si+'" data-d="-1">↑</button><button class="ad-btn" data-secmv="'+si+'" data-d="1">↓</button><button class="ad-btn no" data-secdel="'+si+'">✕</button></div>'
         +'<div class="ad-acts" style="margin:10px 0"><button class="ad-btn pri" data-cadd="'+si+'" data-top="1">＋ এই সেকশনে নতুন কার্ড</button></div>';
       if(!s.cards.length)h+='<p class="ad-note" style="margin:10px 0">এই সেকশনে কোনো কার্ড নেই।</p>';
+      h+='<div class="ad-cgrid">';
       s.cards.forEach(function(c){
         var open=S.openCard===c.id;
-        h+='<div class="ad-crd'+(c.hidden?' off':'')+'"><div class="ad-cr"><img src="'+esc(cardImg(c))+'" alt=""><input class="ad-search" data-cn="'+esc(c.id)+'" value="'+esc(c.name)+'" placeholder="কার্ডের নাম">'
-          +'<div class="ad-crb"><button class="ad-btn" data-cmv="'+esc(c.id)+'" data-d="-1">↑ উপরে</button><button class="ad-btn" data-cmv="'+esc(c.id)+'" data-d="1">↓ নিচে</button><button class="ad-btn'+(open?' ok':'')+'" data-cedit="'+esc(c.id)+'">'+(open?'▲ বন্ধ':'✎ এডিট')+'</button></div></div>';
-        if(c.hidden)h+='<div class="ad-note" style="margin-top:6px">🚫 হোম পেজে লুকানো আছে</div>';
+        h+='<div class="ad-crd'+(c.hidden?' off':'')+(open?' open':'')+'"><div class="ad-cr"><img src="'+esc(cardImg(c))+'" alt=""><input class="ad-search" data-cn="'+esc(c.id)+'" value="'+esc(c.name)+'" placeholder="কার্ডের নাম">'
+          +'<div class="ad-crb"><button class="ad-btn" title="আগে নিন" data-cmv="'+esc(c.id)+'" data-d="-1">←</button><button class="ad-btn" title="পরে নিন" data-cmv="'+esc(c.id)+'" data-d="1">→</button><button class="ad-btn'+(open?' ok':'')+'" title="এডিট" data-cedit="'+esc(c.id)+'">'+(open?'▲ বন্ধ':'✎')+'</button></div></div>';
+        if(c.hidden)h+='<div class="ad-note" style="margin-top:6px">🚫 লুকানো</div>';
         if(open){
           var h0=h;try{
           h+='<div class="ad-ed">';
@@ -4742,6 +4759,7 @@ setInterval(fetchFreshAccountConfig, 15000);
         }
         h+='</div>';
       });
+      h+='</div>';
       h+='<div class="ad-acts"><button class="ad-btn pri" data-cadd="'+si+'">＋ এই সেকশনে নতুন কার্ড</button></div></div>'
         +'<div class="ad-acts" style="margin:-4px 0 14px"><button class="ad-btn" data-secins="'+si+'">＋ এখানে নতুন সেকশন</button></div>';
     });
