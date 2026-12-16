@@ -194,7 +194,7 @@ header{position:sticky;top:0;z-index:40;background:#ffffff;border-bottom:1px sol
 .card:hover:before{opacity:1}}
 .card:active{transform:translateY(3px);box-shadow:0 2px 0 #111827,0 6px 12px rgba(17,24,39,.25)}
 .thumb{aspect-ratio:1/1;border-radius:0;flex:0 0 auto;width:100%}
-.card p{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:8px 6px;font-size:11.5px;font-weight:700;color:#111827;text-align:center;text-transform:uppercase;letter-spacing:.2px}
+.card p{flex:0 0 52px;height:52px;overflow:hidden;overflow-wrap:anywhere;line-height:1.3;display:flex;align-items:center;justify-content:center;gap:6px;padding:3px 6px;font-size:11.5px;font-weight:700;color:#111827;text-align:center;text-transform:uppercase;letter-spacing:.2px}
 .v-badge{width:18px;height:18px;display:inline-block;vertical-align:-3px;margin-left:4px;flex-shrink:0}
 .dl{margin-top:36px;padding:26px 18px;text-align:center;border-radius:26px;background:linear-gradient(160deg,#e8f0ff,#fff);border:1px solid var(--bd)}
 .dl h3{font-size:17px;font-weight:800;letter-spacing:.4px;margin-bottom:16px}
@@ -5885,6 +5885,22 @@ setInterval(fetchFreshAccountConfig, 15000);
     last=h;
   });
   window.addEventListener('pageshow',function(){setTimeout(wipe,0)});
+})();
+</script>
+<script>/* কার্ডের নাম বড় হলে লেখা ছোট হবে, নামের জায়গা সব কার্ডে সমান থাকবে */
+(function(){
+  if(!window.ResizeObserver)return;
+  function fit(p){
+    p.style.fontSize='';
+    if(!p.clientHeight)return;
+    var r=document.createRange();r.selectNodeContents(p);
+    for(var f=11.5;f>7&&r.getBoundingClientRect().height>p.clientHeight-4;){f-=.5;p.style.fontSize=f+'px'}
+  }
+  var ro=new ResizeObserver(function(l){l.forEach(function(e){fit(e.target)})});
+  function scan(){[].forEach.call(document.querySelectorAll('.card p'),function(p){ro.observe(p);fit(p)})}
+  scan();
+  var h=document.getElementById('homeCards');
+  if(h)new MutationObserver(scan).observe(h,{childList:true,subtree:true,characterData:true});
 })();
 </script>
 </body>
