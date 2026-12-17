@@ -2514,9 +2514,30 @@ footer{padding-bottom:170px}
     h.sections.forEach(function(sc){var cs=Array.isArray(sc.cards)?sc.cards:(sc.cards&&typeof sc.cards==='object'?Object.values(sc.cards):[]);sc.cards=cs.filter(function(cd){if(cd&&cd.b&&cd.id==='uid-checker'){uc=cd;return false}return !!cd})});
     if(uc){var f=h.sections[0];f.cards=Array.isArray(f.cards)?f.cards:[];f.cards.push(uc);h._ucMoved=1}
   };
+  /* FC MOBILE-এর ৩টি কার্ড (Offer FC Mobile, EA Sports FC, FC Points UID) DLS/eFootball/Gold Pass-এর সেকশনের শেষে পর পর বসে — সাইট ও অ্যাডমিন দুই জায়গায় একই, একবারই */
+  RG.moveFc=function(h){
+    if(!h||!Array.isArray(h.sections)||h.sections.length<2||h._fcMoved)return false;
+    function ca(sc){return Array.isArray(sc.cards)?sc.cards:(sc.cards&&typeof sc.cards==='object'?Object.values(sc.cards):[])}
+    var src=null,dst=null,si=-1;
+    h.sections.forEach(function(sc,i){if(sc&&!src&&/fc\s*mobile/i.test(String(sc.title||''))){src=sc;si=i}});
+    if(!src)return false;
+    h.sections.forEach(function(sc){if(sc&&sc!==src&&!dst&&ca(sc).some(function(cd){return cd&&cd.id==='game-dls26'}))dst=sc});
+    if(!dst&&si>0)dst=h.sections[si-1];
+    if(!dst||dst===src)return false;
+    var pats=[/offer\s*fc\s*mobile/i,/ea\s*sports\s*fc/i,/fc\s*points/i];
+    var moved=[],rest=[];
+    ca(src).forEach(function(cd){
+      if(!cd)return;
+      var nm=String(cd.name||'');
+      if(!cd.b&&pats.some(function(p){return p.test(nm)}))moved.push(cd);else rest.push(cd);
+    });
+    if(!moved.length)return false;
+    src.cards=rest;dst.cards=ca(dst).filter(Boolean).concat(moved);h._fcMoved=1;
+    return true;
+  };
   RG.applyCards=function(c){
     var h=(c||RG.cfg).home, root=document.getElementById('homeCards');RG.fixTitles(h);
-    RG.moveUc(h);
+    RG.moveUc(h);RG.moveFc(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
     var im=(c||RG.cfg).images||{};
     var sig=JSON.stringify(h);
@@ -4731,7 +4752,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   function homeData(){
     if(!S.home){
       var h=(S.cfg.home&&Array.isArray(S.cfg.home.sections)&&S.cfg.home.sections.length)?S.cfg.home:RG.defaultHome();
-      S.home=JSON.parse(JSON.stringify(h));RG.fixTitles(S.home);RG.moveUc(S.home);
+      S.home=JSON.parse(JSON.stringify(h));RG.fixTitles(S.home);RG.moveUc(S.home);if(RG.moveFc(S.home))S.homeDirty=true;
     }
     if(RG.seedGameCards(S.home))S.homeDirty=true;
     function arr(v){return (Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[]).filter(Boolean)}
