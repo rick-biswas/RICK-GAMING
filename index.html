@@ -4337,10 +4337,13 @@ setInterval(fetchFreshAccountConfig, 15000);
     });}
     var types=acc.types.filter(function(t){return t.on});
     if(!acc.on||!types.length){cx.accType=null;draw(fieldsOf(c),fbox);
-      /* শুধু Free Fire Top Up Event: Twilight কার্ডে নাম চেক বাটন */
+      /* Free Fire Top Up Event / Twilight কার্ডে UID দিয়ে প্লেয়ার নাম চেক */
       var ci=document.getElementById('cxF0');
-      if(ci&&window.rgBindNameCheck&&/free\s*fire.*twilight/i.test(c.name||'')){
+      var isFreeFireEvent=/free\s*fire.*(?:twilight|top\s*up.*event)|top\s*up.*event.*free\s*fire/i.test(c.name||'');
+      if(ci&&window.rgBindNameCheck&&isFreeFireEvent){
         ci.setAttribute('inputmode','numeric');
+        ci.setAttribute('placeholder','এখানে গেমের আইডি কোড দিন');
+        ci.addEventListener('input',function(){ci.value=ci.value.replace(/\D/g,'');});
         var cb=document.createElement('button');cb.type='button';cb.className='btn';cb.id='cxChk';
         var cn=document.createElement('div');cn.className='pname';
         ci.parentNode.appendChild(cb);ci.parentNode.appendChild(cn);
