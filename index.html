@@ -6045,11 +6045,9 @@ setInterval(fetchFreshAccountConfig, 15000);
       if(b.textContent!==t)b.textContent=t;
     });
   }
-  document.addEventListener('click',function(e){
-    var b=e.target.closest&&e.target.closest(SEL);
-    if(!b||!need(b))return;
-    e.preventDefault();e.stopImmediatePropagation();location.hash='add-money';
-  },true);
+  /* আগে এখানে ক্লিক আটকে সরাসরি Add Money পেজে পাঠানো হতো। এখন আর আটকানো হয় না —
+     Wallet Pay + ব্যালেন্স কম হলে সব কার্ড/পেজেই "ব্যালেন্স কম আছে" পপআপ আসবে
+     (Add Money (৳…) / Instant Pay দিয়ে পেমেন্ট করুন / বন্ধ করুন)। */
   var mo=new MutationObserver(paint);
   btns.forEach(function(b){mo.observe(b,{childList:true,characterData:true,subtree:true})});
   [].forEach.call(document.querySelectorAll('.po'),function(p){mo.observe(p,{attributes:true,attributeFilter:['class']})});
