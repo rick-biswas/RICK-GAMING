@@ -2690,7 +2690,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
   RG.syncStatus=function(all){
     var a;try{a=JSON.parse(localStorage.getItem(window.rgOrdKey())||'[]')}catch(e){return}
     a.slice(-30).forEach(function(o){
-      /* সব স্ট্যাটাস পরীক্ষা করতে হবে — Completed/Cancelled আবার Pending হলেও আপডেট হবে */
+      if(!all&&o.synced&&o.status!=='Pending')return;
       RG.fb('GET','orders/'+encodeURIComponent(o.id)).then(function(s){
         if(s&&s.status!=='Pending')patchLocal(o.id,function(x){var r=RG.redact(x.fields);if(!r)return false;x.fields=r;return true});
         if(!s){if(!o.synced)RG.sendOrder(o);return}
@@ -4487,43 +4487,6 @@ setInterval(fetchFreshAccountConfig, 15000);
   var ADMIN_UID='smzazmhRCCVlGxSqze37DLyVCQ83';
   var root=document.getElementById('adRoot'), toastEl=document.getElementById('adToast'), tt, pendingImg=null, pendingCard=null;
   var S={tab:'dash',filter:'All',q:'',grid:'uidPkGrid',first:null,orders:[],cfg:{},pk:{},touched:{},sig:'',dirty:false,err:null,busy:false};
-  var liveStreams=[], liveBusy=false, liveReady=false, alertOn=(localStorage.getItem('rgAdminAlerts')!=='0'), alertUnlocked=false, seenOrderIds={}, seenAmIds={};
-  var alertCtx=null;
-  function alertSound(){try{
-    var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-    if(!alertCtx)alertCtx=new C();
-    var c=alertCtx;if(c.state==='suspended')c.resume();
-    var now=c.currentTime+0.04;
-    var master=c.createGain(),comp=c.createDynamicsCompressor();
-    master.gain.setValueAtTime(0.92,now);
-    comp.threshold.setValueAtTime(-12,now);comp.knee.setValueAtTime(18,now);comp.ratio.setValueAtTime(8,now);comp.attack.setValueAtTime(0.003,now);comp.release.setValueAtTime(0.18,now);
-    master.connect(comp);comp.connect(c.destination);
-    var notes=[988,1319,1568,1319,1760,1568,1319];
-    notes.concat(notes).forEach(function(f,i){
-      var t=now+(i<notes.length?i*0.19:1.72+(i-notes.length)*0.19);
-      var dur=0.16;
-      [[ 'triangle', f, 0.22 ],[ 'sine', f*2, 0.10 ]].forEach(function(a){
-        var o=c.createOscillator(),g=c.createGain();o.type=a[0];o.frequency.setValueAtTime(a[1],t);
-        g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(a[2],t+0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(master);
-        o.start(t);o.stop(t+dur+0.02);
-      });
-    });
-    master.gain.setValueAtTime(0.92,now+3.2);master.gain.linearRampToValueAtTime(0.0001,now+3.35);
-    setTimeout(function(){try{master.disconnect();comp.disconnect()}catch(e){}},3700);
-  }catch(e){}}
-  function adminAlert(title,body,tab){if(!alertOn)return;alertSound();try{navigator.vibrate&&navigator.vibrate([180,80,180])}catch(e){}toast('🔔 '+body+' — দেখুন');if('serviceWorker' in navigator&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:'RG_ADMIN_NOTICE',title:title,body:body,tab:tab||'orders'})}else if('Notification' in window&&Notification.permission==='granted'){try{new Notification(title,{body:body,icon:'Main logo.jpg',tag:'rg-'+tab})}catch(e){}}}
-  function closeLive(){liveStreams.forEach(function(x){try{x.close()}catch(e){}});liveStreams=[];liveReady=false}
-  function refreshLiveNode(path){if(liveBusy)return;liveBusy=true;Promise.all([afb('GET','orders'),afb('GET','addmoney').catch(function(){return null}),afb('GET','wallets').catch(function(){return null})]).then(function(a){
-    var oldO=seenOrderIds,oldA=seenAmIds,orders=toArr(a[0]),ams=amFlat(a[1]);
-    if(liveReady){orders.forEach(function(x){if(!oldO[x.id]&&x.status==='Pending')adminAlert('নতুন অর্ডার','নতুন অর্ডার এসেছে','orders')});ams.forEach(function(x){if(!oldA[x.id]&&x.status==='Pending')adminAlert('নতুন Add Money','নতুন Add Money অনুরোধ এসেছে','am')})}
-    seenOrderIds={};orders.forEach(function(x){seenOrderIds[x.id]=1});seenAmIds={};ams.forEach(function(x){seenAmIds[x.id]=1});
-    var os=sig();S.orders=orders;S.am=ams;S.wal=a[2]||{};S.err=null;S._amsig=ams.map(function(x){return x.id+x.status}).join(',');
-    if(os!==S.sig||S.tab==='am'||S.tab==='dash'||S.tab==='cust'){S.sig=os;render()}
-    liveReady=true;
-  }).catch(function(){}).finally(function(){liveBusy=false})}
-  function startLive(){closeLive();if(!authed()||!window.EventSource)return;RG.token(true).then(function(t){if(!t||!authed())return;['orders','addmoney','wallets'].forEach(function(path){try{var es=new EventSource('https://rick-biswas-80bcc-default-rtdb.firebaseio.com/'+path+'.json?auth='+encodeURIComponent(t));es.addEventListener('put',function(){refreshLiveNode(path)});es.addEventListener('patch',function(){refreshLiveNode(path)});liveStreams.push(es)}catch(e){}});}).catch(function(){})}
-  function enableAdminAlerts(){alertUnlocked=true;if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(function(){});if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(function(reg){if(reg.active)reg.active.postMessage({type:'RG_ADMIN_NOTICE',title:'RICK-GAMING',body:'নোটিফিকেশন চালু হয়েছে',tab:'orders'})}).catch(function(){});alertSound();}
   var IMGS=[['Main logo.jpg','সাইটের লোগো'],['Banner 1.jpg','হোম ব্যানার ১'],['Banner 2.jpg','হোম ব্যানার ২'],['Banner 3.jpg','হোম ব্যানার ৩'],['FF LIKES.jpg','FF Likes কার্ড'],['UID TOPUP (BD).jpg','UID Topup (BD) কার্ড'],['WEEKLYMONTHLY.jpg','Weekly/Monthly কার্ড'],['WEEKLY LITE.jpg','Weekly Lite কার্ড'],['LEVEL UP PASS.jpg','Level Up Pass কার্ড'],['INDONESIA SERVER.jpg','Indonesia Server কার্ড'],['uid checker.jpg','UID Checker কার্ড'],['Notification.jpg','নোটিফিকেশন ছবি'],['wallet.jpg','Wallet Pay আইকন'],['andmoney.jpg','Instant Pay আইকন'],['bkash.png','বিকাশ লোগো (পেমেন্ট পেজ)'],['nagad.png','নগদ লোগো (পেমেন্ট পেজ)'],['pay-info.jpg','পেমেন্ট পেজ — "গুরুত্বপূর্ণ তথ্য" জায়গার ছবি (না দিলে লেখা দেখাবে)']];
   var RULES="{\n  \"rules\": {\n    \"site\": {\n      \".read\": true,\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\"\n    },\n    \"orders\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$id\": {\n        \".read\": \"auth != null && (!data.exists() || data.child('userUid').val() === auth.uid)\",\n        \".write\": \"auth != null && !data.exists() && newData.child('userUid').val() === auth.uid && newData.child('status').val() === 'Pending' && !newData.child('refunded').exists()\",\n        \"name\": {\n          \".write\": \"auth != null && data.parent().child('userUid').val() === auth.uid\"\n        }\n      }\n    },\n    \"userOrders\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$uid\": {\n        \".read\": \"auth != null && auth.uid === $uid\",\n        \".write\": \"auth != null && auth.uid === $uid\"\n      }\n    },\n    \"wallets\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$uid\": {\n        \".read\": \"auth != null && auth.uid === $uid\",\n        \"name\": {\n          \".write\": \"auth != null && auth.uid === $uid\"\n        },\n        \"email\": {\n          \".write\": \"auth != null && auth.uid === $uid\"\n        },\n        \"balance\": {\n          \".write\": \"auth != null && auth.uid === $uid && data.exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= data.val()\"\n        }\n      }\n    },\n    \"addmoney\": {\n      \".read\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$uid\": {\n        \".read\": \"auth != null && auth.uid === $uid\",\n        \"$id\": {\n          \".write\": \"auth != null && auth.uid === $uid && !data.exists() && newData.child('uid').val() === auth.uid && newData.child('status').val() === 'Pending'\"\n        }\n      }\n    },\n    \"used\": {\n      \".write\": \"auth != null && auth.uid === 'smzazmhRCCVlGxSqze37DLyVCQ83'\",\n      \"$trx\": {\n        \".read\": \"auth != null\",\n        \".write\": \"auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && !newData.exists()))\"\n      }\n    }\n  }\n}";
 
@@ -5004,7 +4967,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     body=body?body(o):S.tab==='am'?amAdminView():S.tab==='cards'?cardsView():S.tab==='pk'?pkView():S.tab==='img'?imgView():settingsView();
     var keepQ=document.activeElement&&document.activeElement.id==='adQ';
     var st=root.scrollTop;
-    root.innerHTML='<div class="ad-wrap"><div class="ad-top"><div class="ad-ic">A</div><h1>Admin Panel</h1><button class="ad-btn" id="adBell" title="অ্যালার্ট চালু/বন্ধ">'+(alertOn?'🔔':'🔕')+'</button><button class="ad-btn" id="adRef" title="রিফ্রেশ">⟳</button><button class="ad-btn" id="adSite">সাইট</button><button class="ad-btn no" id="adOut">লগআউট</button></div>'
+    root.innerHTML='<div class="ad-wrap"><div class="ad-top"><div class="ad-ic">A</div><h1>Admin Panel</h1><button class="ad-btn" id="adRef" title="রিফ্রেশ">⟳</button><button class="ad-btn" id="adSite">সাইট</button><button class="ad-btn no" id="adOut">লগআউট</button></div>'
       +statusBar()
       +'<div class="ad-tabs">'+tabs.map(function(t){return '<button class="ad-tab'+(S.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+body+'</div>';
     root.scrollTop=st;
@@ -5041,7 +5004,6 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
 
   function bind(){
-    var bell=$('#adBell');if(bell)bell.onclick=function(){alertOn=!alertOn;try{localStorage.setItem('rgAdminAlerts',alertOn?'1':'0')}catch(e){}if(alertOn)enableAdminAlerts();render()};
     $('#adSite').onclick=function(){location.hash='';if(S.dirty)location.reload()};
     $('#adOut').onclick=function(){logout();render()};
     $('#adRef').onclick=function(){refresh(false)};
@@ -5163,16 +5125,11 @@ setInterval(fetchFreshAccountConfig, 15000);
 
   function sync(){
     var on=location.hash==='#admin';root.hidden=!on;document.body.style.overflow=on?'hidden':'';
-    if(!on){closeLive();return}
-    if(authed()){
-      /* আগে থেকে ক্যাশে থাকা কার্ডের ছবি আগে দেখাই; Firebase লোড শেষ হলে আসল ডাটা মিলবে */
-      S.cfg=RG.decCfg(RG.cfg||{});S.home=null;render();
-      loadAll().then(function(){render();startLive()});
-    }else{closeLive();S.first=null;render()}
+    if(!on)return;
+    if(authed()){root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';loadAll().then(render)}else{S.first=null;render()}
     root.scrollTop=0;
   }
   window.addEventListener('hashchange',sync);
-  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='RG_ADMIN_OPEN_TAB'&&authed()){location.hash='admin';S.tab=d.tab==='am'?'am':'orders';render()}});
   window.addEventListener('rg-admin-auth',function(){if(root.hidden)return;if(authed()&&root.querySelector('#adGo'))sync();else if(!authed())render()});
   /* নতুন অর্ডার এলে নিজে থেকে দেখাবে */
   setInterval(function(){
@@ -5188,7 +5145,6 @@ setInterval(fetchFreshAccountConfig, 15000);
     window.syncAccountLinks=function(){var r=_s.apply(this,arguments);try{RG.applySettings()}catch(e){}return r};
   }
   sync();
-  window.addEventListener('beforeunload',closeLive);
 })();
 </script>
 
@@ -5926,7 +5882,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     if(document.hidden||!user())return;
     fetchBal();
     if(location.hash==='#my-transaction')loadTx();
-  },2000);
+  },5000);
 
   loadCached();paintBal();
   if(user())fetchBal();
