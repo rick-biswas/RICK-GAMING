@@ -2359,6 +2359,50 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
       return r.json();
     });
   };
+  /* ===== লাইভ স্ট্রিম: Firebase বদলালে সঙ্গে সঙ্গে (দেরি ছাড়া) খবর আসে ===== */
+  function setPath(root,p,val,merge){
+    var ks=String(p||'/').split('/').filter(Boolean);
+    function mg(t,v){Object.keys(v).forEach(function(k){if(v[k]===null)delete t[k];else t[k]=v[k]})}
+    if(!ks.length){
+      if(merge&&root&&typeof root==='object'&&val&&typeof val==='object'){mg(root,val);return root}
+      return val;
+    }
+    if(!root||typeof root!=='object')root={};
+    var o=root;
+    for(var i=0;i<ks.length-1;i++){if(!o[ks[i]]||typeof o[ks[i]]!=='object')o[ks[i]]={};o=o[ks[i]]}
+    var k=ks[ks.length-1];
+    if(merge&&val&&typeof val==='object'){if(!o[k]||typeof o[k]!=='object')o[k]={};mg(o[k],val)}
+    else if(val===null)delete o[k];else o[k]=val;
+    return root;
+  }
+  RG.stream=function(path,cb,admin){
+    var st={closed:false,es:null,data:null,t:null,rt:null,fail:0};
+    if(typeof EventSource==='undefined')return {close:function(){}};
+    function shut(){if(st.es){try{st.es.close()}catch(e){}st.es=null}clearTimeout(st.t);clearTimeout(st.rt)}
+    function again(ms){if(st.closed)return;shut();st.fail++;st.t=setTimeout(open,ms!=null?ms:Math.min(30000,1500*st.fail))}
+    function open(){
+      if(st.closed)return;
+      var who=admin?window.RG_ADMIN:window.RG_USER;
+      var tk=who?RG.token(!!admin):Promise.resolve(null);
+      tk.then(function(t){
+        if(st.closed)return;
+        var es=new EventSource(DB+'/'+path+'.json'+(t?'?auth='+encodeURIComponent(t):''));
+        st.es=es;
+        function ev(merge){return function(e){try{var m=JSON.parse(e.data);st.data=setPath(st.data,m.path||'/',m.data,merge);st.fail=0;cb(st.data)}catch(x){}}}
+        es.addEventListener('put',ev(false));
+        es.addEventListener('patch',ev(true));
+        es.addEventListener('auth_revoked',function(){again(300)});
+        es.addEventListener('cancel',function(){again()});
+        es.onerror=function(){if(es.readyState===2)again()};
+        /* টোকেনের মেয়াদ শেষ হওয়ার আগেই নতুন করে সংযোগ */
+        st.rt=setTimeout(function(){again(200)},45*60*1000);
+      }).catch(function(){again()});
+    }
+    open();
+    return {close:function(){st.closed=true;shut()},reopen:function(){again(100)}};
+  };
+  /* নেট ফিরলে/অ্যাপে ফিরলে স্ট্রিম নিজে ঠিক হয়ে যাবে */
+  RG._streams=[];
   /* অর্ডার শেষ হলে পাসওয়ার্ড/ব্যাকআপ কোড মুছে ফেলা */
   RG.redact=function(fields){
     if(!Array.isArray(fields))return null;
@@ -2525,6 +2569,11 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
     var s='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><text x="200" y="255" font-size="180" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">'+t+'</text></svg>';
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
   };
+  RG.imgFix=function(el){
+    var o=el.getAttribute('data-o'),im=(RG.cfg&&RG.cfg.images)||{},n=o&&im[o];
+    if(n&&el.getAttribute('src')!==n){el.setAttribute('src',n);return}
+    el.onerror=null;el.setAttribute('src',RG.placeholder(el.getAttribute('data-n')||'?'));
+  };
   RG.findCard=function(id){
     try{RG.normHome(RG.cfg)}catch(e){}
     var h=RG.cfg&&RG.cfg.home; if(!h||!Array.isArray(h.sections))return null;
@@ -2638,6 +2687,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
     return ch;
   }
   RG.sendOrder=function(o){
+    setTimeout(function(){try{RG.liveOrders()}catch(e){}},0);
     var u=window.RG_USER;
     if(u&&u.uid&&!o.userUid){
       o.userUid=u.uid;o.userEmail=u.email||'';o.userName=u.name||'';
@@ -2689,8 +2739,9 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
   document.addEventListener('DOMContentLoaded',function(){RG.userOrdersSync()});
   RG.syncStatus=function(all){
     var a;try{a=JSON.parse(localStorage.getItem(window.rgOrdKey())||'[]')}catch(e){return}
-    a.slice(-30).forEach(function(o){
-      if(!all&&o.synced&&o.status!=='Pending')return;
+    var __n=a.slice(-30);
+    __n.forEach(function(o,__i){
+      if(!all&&o.synced&&o.status!=='Pending'&&__i<__n.length-4)return;
       RG.fb('GET','orders/'+encodeURIComponent(o.id)).then(function(s){
         if(s&&s.status!=='Pending')patchLocal(o.id,function(x){var r=RG.redact(x.fields);if(!r)return false;x.fields=r;return true});
         if(!s){if(!o.synced)RG.sendOrder(o);return}
@@ -2701,6 +2752,55 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
       }).catch(function(){});
     });
   };
+  /* ===== কাস্টমার: অ্যাডমিন অর্ডার/টাকা বদলালেই সঙ্গে সঙ্গে সাইটে ===== */
+  RG.applyLiveOrder=function(id,s){
+    if(!s||typeof s!=='object'||!s.status)return;
+    var ch=patchLocal(id,function(x){
+      var c=false;
+      if(s.status!==x.status){x.status=s.status;c=true}
+      if(s.updatedDate&&(s.updatedDate!==x.updatedDate||s.updatedTime!==x.updatedTime)){x.updatedDate=s.updatedDate;x.updatedTime=s.updatedTime;c=true}
+      if((s.note||'')!==(x.note||'')){if(s.note)x.note=s.note;else delete x.note;c=true}
+      if(c)x.synced=1;
+      if(s.status!=='Pending'){var r=RG.redact(x.fields);if(r){x.fields=r;c=true}}
+      return c;
+    });
+    if(ch&&window.renderOrders)window.renderOrders();
+  };
+  RG._liveO={};
+  RG.liveOrders=function(){
+    if(!window.RG_USER||!window.rgOrdKey)return;
+    var a;try{a=JSON.parse(localStorage.getItem(window.rgOrdKey())||'[]')||[]}catch(e){a=[]}
+    var want={};
+    a.slice(-12).forEach(function(o){
+      if(!o||!o.id)return;want[o.id]=1;
+      if(RG._liveO[o.id])return;
+      var id=o.id;
+      RG._liveO[id]=RG.stream('orders/'+encodeURIComponent(id),function(s){RG.applyLiveOrder(id,s)});
+    });
+    Object.keys(RG._liveO).forEach(function(id){if(!want[id]){RG._liveO[id].close();delete RG._liveO[id]}});
+  };
+  RG.liveWallet=function(){
+    var u=window.RG_USER,uid=u&&u.uid;
+    if(RG._lw&&RG._lw.uid===uid)return;
+    if(RG._lw){RG._lw.a.close();RG._lw.b.close();RG._lw=null}
+    if(!uid)return;
+    RG._lw={uid:uid,
+      a:RG.stream('wallets/'+encodeURIComponent(uid),function(w){if(window.rgLiveWallet)window.rgLiveWallet(w)}),
+      b:RG.stream('addmoney/'+encodeURIComponent(uid),function(o){if(window.rgLiveTx)window.rgLiveTx(o)})};
+  };
+  RG.liveAll=function(){try{RG.liveOrders();RG.liveWallet()}catch(e){}};
+  window.addEventListener('rg-auth',function(){
+    if(RG._lw){RG._lw.a.close();RG._lw.b.close();RG._lw=null}
+    Object.keys(RG._liveO).forEach(function(id){RG._liveO[id].close()});RG._liveO={};
+    RG.liveAll();
+  });
+  document.addEventListener('DOMContentLoaded',function(){RG.liveAll()});
+  window.addEventListener('online',function(){
+    if(RG._lw){RG._lw.a.close();RG._lw.b.close();RG._lw=null}
+    Object.keys(RG._liveO).forEach(function(id){RG._liveO[id].close()});RG._liveO={};
+    RG.liveAll();
+  });
+  setInterval(RG.liveAll,2500);
   /* localStorage ভরে গেলে (ছবি বড়) কনফিগ সেভ হয় না — তখন IndexedDB থেকে পড়ি, পেজ লোডের শুরুতেই */
   RG._idbP=(RG.cfg&&RG.cfg.v&&!RG._lite)?null:IDB.get().then(function(c){
     if(c&&c.v&&(!(RG.cfg&&RG.cfg.v)||RG._lite)){RG.cfg=c;RG._lite=false;try{RG.applyAll(c,false)}catch(e){}return true}
@@ -4821,7 +4921,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     return S.home;
   }
   function cardImg(c){
-    if(c.b){var o=RG.builtins[c.id].img;return (S.cfg.images&&S.cfg.images[o])||o}
+    if(c.b){var o=RG.builtins[c.id].img;return (S.cfg.images&&S.cfg.images[o])||(RG.cfg&&RG.cfg.images&&RG.cfg.images[o])||o}
     return c.img||RG.placeholder(c.name);
   }
   function cardsView(){
@@ -4836,7 +4936,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       h+='<div class="ad-cgrid">';
       s.cards.forEach(function(c){
         var open=S.openCard===c.id;
-        h+='<div class="ad-crd'+(c.hidden?' off':'')+(open?' open':'')+'"><div class="ad-cr"><img src="'+esc(cardImg(c))+'" alt=""><input class="ad-search" data-cn="'+esc(c.id)+'" value="'+esc(c.name)+'" placeholder="কার্ডের নাম">'
+        h+='<div class="ad-crd'+(c.hidden?' off':'')+(open?' open':'')+'"><div class="ad-cr"><img src="'+esc(cardImg(c))+'" alt="" data-o="'+esc(c.b&&RG.builtins[c.id]?RG.builtins[c.id].img:'')+'" data-n="'+esc(c.name||'')+'" onerror="RG.imgFix(this)"><input class="ad-search" data-cn="'+esc(c.id)+'" value="'+esc(c.name)+'" placeholder="কার্ডের নাম">'
           +'<div class="ad-crb"><button class="ad-btn" title="আগে নিন" data-cmv="'+esc(c.id)+'" data-d="-1">←</button><button class="ad-btn" title="পরে নিন" data-cmv="'+esc(c.id)+'" data-d="1">→</button><button class="ad-btn'+(open?' ok':'')+'" title="এডিট" data-cedit="'+esc(c.id)+'">'+(open?'▲ বন্ধ':'✎')+'</button></div></div>';
         if(c.hidden)h+='<div class="ad-note" style="margin-top:6px">🚫 লুকানো</div>';
         if(open){
@@ -4967,7 +5067,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     body=body?body(o):S.tab==='am'?amAdminView():S.tab==='cards'?cardsView():S.tab==='pk'?pkView():S.tab==='img'?imgView():settingsView();
     var keepQ=document.activeElement&&document.activeElement.id==='adQ';
     var st=root.scrollTop;
-    root.innerHTML='<div class="ad-wrap"><div class="ad-top"><div class="ad-ic">A</div><h1>Admin Panel</h1><button class="ad-btn" id="adRef" title="রিফ্রেশ">⟳</button><button class="ad-btn" id="adSite">সাইট</button><button class="ad-btn no" id="adOut">লগআউট</button></div>'
+    root.innerHTML='<div class="ad-wrap"><div class="ad-top"><div class="ad-ic">A</div><h1>Admin Panel</h1><button class="ad-btn" id="adBell" title="নতুন অর্ডারে ফোন বাজবে">'+bellLbl()+'</button><button class="ad-btn" id="adRef" title="রিফ্রেশ">⟳</button><button class="ad-btn" id="adSite">সাইট</button><button class="ad-btn no" id="adOut">লগআউট</button></div>'
       +statusBar()
       +'<div class="ad-tabs">'+tabs.map(function(t){return '<button class="ad-tab'+(S.tab===t[0]?' on':'')+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+body+'</div>';
     root.scrollTop=st;
@@ -5007,6 +5107,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     $('#adSite').onclick=function(){location.hash='';if(S.dirty)location.reload()};
     $('#adOut').onclick=function(){logout();render()};
     $('#adRef').onclick=function(){refresh(false)};
+    var __bl=$('#adBell');if(__bl)__bl.onclick=function(){alToggle()};
     bindErr();
     root.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;render();root.scrollTop=0;
       if(['dash','orders','cust'].indexOf(S.tab)>-1)afb('GET','orders').then(function(j){S.orders=toArr(j);var g=sig();if(g!==S.sig){S.sig=g;render()}}).catch(function(){})}});
@@ -5138,6 +5239,128 @@ setInterval(fetchFreshAccountConfig, 15000);
     var before=S.orders.length;
     afb('GET','orders').then(function(j){S.orders=toArr(j);S.err=null;var s=sig();if(s!==S.sig){S.sig=s;if(S.orders.length>before){toast('🔔 নতুন অর্ডার এসেছে!');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}render()}}).catch(function(){});
   },3000);
+
+
+  /* ===== নতুন অর্ডার / Add Money এলে ফোন বাজবে + নোটিফিকেশন আসবে ===== */
+  var AL={on:true,ctx:null,ring:null,st:null,seen:{},asked:false};
+  try{AL.on=localStorage.getItem('rgAdAlert')!=='0'}catch(e){}
+  function bellLbl(){return (AL&&AL.on)?'🔔':'🔕'}
+  function alCtx(){
+    try{
+      if(!AL.ctx){var C=window.AudioContext||window.webkitAudioContext;if(C)AL.ctx=new C()}
+      if(AL.ctx&&AL.ctx.state==='suspended')AL.ctx.resume();
+    }catch(e){}
+    return AL.ctx;
+  }
+  function beep(t0,f,d){
+    var c=AL.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type='square';o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(.35,t0+.01);g.gain.setValueAtTime(.35,t0+d-.015);g.gain.linearRampToValueAtTime(0.0001,t0+d);
+    o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+d+.02);
+  }
+  /* ফোনের রিংয়ের মতো: দুইবার ট্রর-ট্রর, তারপর একটু থামা */
+  function ringOnce(){
+    var c=alCtx();if(!c)return;var t=c.currentTime+.05;
+    for(var b=0;b<2;b++){var s=t+b*1.15;for(var k=0;k<10;k++)beep(s+k*.08,k%2?700:950,.07)}
+  }
+  function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+  function stopRing(){
+    if(AL.ring){clearInterval(AL.ring);AL.ring=null}
+    var b=document.getElementById('adRingBar');if(b)b.remove();
+    vib(0);
+  }
+  function startRing(cycles){
+    if(AL.ring){clearInterval(AL.ring);AL.ring=null}
+    var n=0,max=cycles||7;
+    ringOnce();vib([500,200,500,200,500]);
+    AL.ring=setInterval(function(){if(++n>=max){clearInterval(AL.ring);AL.ring=null;return}ringOnce();vib([500,200,500])},2600);
+  }
+  function askPerm(){
+    if(!('Notification' in window))return;
+    if(Notification.permission==='default'&&!AL.asked){
+      AL.asked=true;
+      try{var p=Notification.requestPermission(function(){});if(p&&p.then)p.then(function(r){if(r==='granted')notify('🔔 অ্যালার্ট চালু','নতুন অর্ডার এলে এভাবে নোটিফিকেশন আসবে','rg-test')})}catch(e){}
+    }else if(Notification.permission==='denied'){toast('নোটিফিকেশন বন্ধ আছে — ব্রাউজারের সাইট সেটিংস থেকে চালু করুন')}
+  }
+  function notify(title,body,tag){
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    var opt={body:body,tag:tag||'rg',renotify:true,requireInteraction:true,vibrate:[400,150,400,150,400],icon:'Main logo.jpg',badge:'Main logo.jpg',data:{hash:'#admin'}};
+    function fb(){try{new Notification(title,opt)}catch(e){}}
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
+        navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.showNotification)r.showNotification(title,opt);else fb()}).catch(fb);
+      }else fb();
+    }catch(e){fb()}
+  }
+  function banner(title,body,kind){
+    if(!document.getElementById('adRingCss')){
+      var st=document.createElement('style');st.id='adRingCss';
+      st.textContent='@keyframes adRingPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}@keyframes adRingIn{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}#adRingBar button{border:0;cursor:pointer;font:inherit}';
+      document.head.appendChild(st);
+    }
+    var el=document.getElementById('adRingBar');
+    if(!el){el=document.createElement('div');el.id='adRingBar';
+      el.style.cssText='position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147483000;background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;border-radius:20px;padding:14px 14px;box-shadow:0 14px 40px rgba(239,68,68,.55);display:flex;align-items:center;gap:12px;animation:adRingIn .3s ease,adRingPulse 1s ease-in-out infinite .3s';
+      document.body.appendChild(el)}
+    el.innerHTML='<div style="font-size:32px;line-height:1">'+(kind==='ord'?'🔔':'💰')+'</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">'+esc(title)+'</div><div style="font-size:13px;opacity:.95;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(body)+'</div></div>'
+      +'<button id="adRingGo" style="background:#fff;color:#dc2626;font-weight:800;padding:10px 14px;border-radius:12px">দেখুন</button>'
+      +'<button id="adRingX" aria-label="বন্ধ" style="background:rgba(255,255,255,.25);color:#fff;font-weight:800;width:38px;height:38px;border-radius:12px">✕</button>';
+    document.getElementById('adRingX').onclick=stopRing;
+    document.getElementById('adRingGo').onclick=function(){stopRing();S.tab=kind==='ord'?'orders':'am';if(location.hash==='#admin'){render()}else{location.hash='admin'}};
+  }
+  function fire(fresh,kind){
+    if(!fresh.length)return;
+    var f=fresh[fresh.length-1],title,body;
+    if(kind==='ord'){title=fresh.length>1?fresh.length+'টি নতুন অর্ডার এসেছে!':'নতুন অর্ডার এসেছে!';body='#'+f.id+' · '+(f.package||'')+' · '+money(f.price)}
+    else{title=fresh.length>1?fresh.length+'টি নতুন Add Money অনুরোধ!':'নতুন Add Money অনুরোধ!';body=money(f.amount)+' · TrxID '+(f.trx||'')}
+    toast((kind==='ord'?'🔔 ':'💰 ')+title);
+    banner(title,body,kind);
+    if(AL.on){startRing();notify((kind==='ord'?'🔔 ':'💰 ')+title,body,kind)}
+  }
+  function tsOf(x){var t=new Date(x.createdAt).getTime();return isNaN(t)?0:t}
+  function detect(list,key,kind){
+    var max=0;list.forEach(function(x){var t=tsOf(x);if(t>max)max=t});
+    var prev=AL.seen[kind],stored=0,fresh=[];
+    try{stored=+(localStorage.getItem(key)||0)}catch(e){}
+    if(prev)fresh=list.filter(function(x){return !prev[x.id]&&(x.status==='Pending'||!x.status)});
+    else if(stored)fresh=list.filter(function(x){return tsOf(x)>stored&&(x.status==='Pending'||!x.status)});
+    var m={};list.forEach(function(x){m[x.id]=1});AL.seen[kind]=m;
+    try{if(max>stored)localStorage.setItem(key,String(max))}catch(e){}
+    return fresh;
+  }
+  function typing(){var a=document.activeElement;return !!(a&&(a.id==='adQ'||(a.dataset&&a.dataset.note!==undefined)))}
+  function onOrders(j){
+    var list=toArr(j),fresh=detect(list,'rgAdSeenOrd','ord');
+    if(root.hidden){S.orders=list;S.sig=sig()}
+    else if(['dash','orders','cust'].indexOf(S.tab)>=0&&!typing()){S.orders=list;var s=sig();if(s!==S.sig){S.sig=s;render()}}
+    fire(fresh,'ord');
+  }
+  function onAm(j){
+    var list=amFlat(j),fresh=detect(list,'rgAdSeenAm','am'),sg=list.map(function(x){return x.id+x.status+x.amount}).join(',');
+    if(sg!==S._amsig){
+      if(root.hidden||(['dash','orders','cust','am'].indexOf(S.tab)>=0&&!typing())){S._amsig=sg;S.am=list;if(!root.hidden)render()}
+    }
+    fire(fresh,'am');
+  }
+  function alStart(){
+    if(!authed()||AL.st)return;
+    try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+    AL.st=[RG.stream('orders',onOrders,true),RG.stream('addmoney',onAm,true)];
+  }
+  function alStop(){(AL.st||[]).forEach(function(x){x.close()});AL.st=null;AL.seen={};stopRing()}
+  function alToggle(){
+    AL.on=!AL.on;try{localStorage.setItem('rgAdAlert',AL.on?'1':'0')}catch(e){}
+    if(AL.on){alCtx();askPerm();startRing(1);toast('🔔 অ্যালার্ট চালু — নতুন অর্ডারে ফোন বাজবে')}
+    else{stopRing();toast('🔕 অ্যালার্ট বন্ধ')}
+    var b=document.getElementById('adBell');if(b)b.textContent=bellLbl();
+  }
+  /* ব্রাউজার শব্দ ও নোটিফিকেশন চালু করতে একবার স্ক্রিন ছোঁয়া চায় — তাই প্রথম ট্যাপেই চালু করে নেওয়া হয় */
+  ['click','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,function(){if(!authed())return;alCtx();if(AL.on)askPerm()},{passive:true})});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&authed()){alCtx();if(AL.st)AL.st.forEach(function(x){x.reopen&&x.reopen()})}});
+  window.addEventListener('online',function(){if(AL.st)AL.st.forEach(function(x){x.reopen&&x.reopen()})});
+  window.addEventListener('rg-admin-auth',function(){if(authed())alStart();else alStop()});
+  alStart();
 
   /* সাইটের নাম/লিংক/নোটিফিকেশন: account.js রিফ্রেশের পরেও অ্যাডমিনের সেটিংস বহাল থাকবে */
   if(typeof window.syncAccountLinks==='function'){
@@ -5868,12 +6091,25 @@ setInterval(fetchFreshAccountConfig, 15000);
   function loadTx(){
     var u=user();
     if(!u){paintTx([]);return}
+    var __c=readTx();if(__c.length)paintTx(__c);
     RG.fb('GET','addmoney/'+enc(u.uid)).then(function(o){
       var a=Object.keys(o||{}).map(function(k){return o[k]}).filter(Boolean);
       try{localStorage.setItem(txKey(),JSON.stringify(a.slice(-60)))}catch(e){}
       paintTx(a);
     }).catch(function(){paintTx(readTx())});
   }
+
+  /* লাইভ: অ্যাডমিন Approve/Reject করলেই ব্যালেন্স ও স্ট্যাটাস একসাথে বদলে যাবে */
+  window.rgLiveWallet=function(w){
+    if(!user())return;w=w||{};var b=Number(w.balance)||0;
+    if(b!==BAL){BAL=b;try{localStorage.setItem(bkey(),String(BAL))}catch(e){}paintBal()}
+  };
+  window.rgLiveTx=function(o){
+    if(!user())return;
+    var a=Object.keys(o||{}).map(function(k){return o[k]}).filter(Boolean);
+    try{localStorage.setItem(txKey(),JSON.stringify(a.slice(-60)))}catch(e){}
+    if(location.hash==='#my-transaction')paintTx(a);
+  };
 
   /* ---------------- login/logout, polling ---------------- */
   window.addEventListener('rg-auth',function(){loadCached();paintBal();fetchBal();if(location.hash==='#my-transaction')loadTx()});
