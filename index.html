@@ -4753,7 +4753,12 @@ setInterval(fetchFreshAccountConfig, 15000);
     /* সাইটের কনফিগ (ছবিসহ ভারী) আর অপেক্ষা করতে হয় না — ফোনে থাকা কপি দিয়েই চালু */
     if(!S.cfgReady&&!RG._lite&&RG.cfg&&RG.cfg.v){try{S.cfg=JSON.parse(JSON.stringify(RG.cfg));S.cfgReady=true;if(!S.homeDirty)S.home=null}catch(e){}}
     var ERR='__err__';
-    var pO=afb('GET','orders');
+    S.loading=true;
+    function getOrders(n){return afb('GET','orders').catch(function(e){
+      if(n<2&&!(e&&(e.status===401||e.status===403)))return new Promise(function(r){setTimeout(r,1500)}).then(function(){return getOrders(n+1)});
+      throw e;
+    })}
+    var pO=getOrders(0);
     afb('GET','addmoney').catch(function(){return ERR}).then(function(j){
       if(j===ERR)return;S.am=amFlat(j);cacheSave();
       if(['am','dash'].indexOf(S.tab)>=0)softRender();
@@ -4770,7 +4775,15 @@ setInterval(fetchFreshAccountConfig, 15000);
       S.cfg=nc;S.cfgReady=true;S.home=null;
       if(['cards','pk','img','set'].indexOf(S.tab)>=0)softRender();
     });
-    return pO.then(function(o){S.orders=toArr(o);S.sig=sig();S.err=null;cacheSave()}).catch(function(e){S.err=e});
+    return pO.then(function(o){S.orders=toArr(o);S.sig=sig();S.err=null;cacheSave()}).catch(function(e){S.err=e;if(!(e&&(e.status===401||e.status===403)))scheduleRetry()}).then(function(){S.loading=false});
+  }
+  var _rt=null;
+  function scheduleRetry(){
+    if(_rt)return;
+    _rt=setTimeout(function(){
+      _rt=null;if(root.hidden||!authed())return;
+      loadFast().then(function(){softRender()});
+    },4000);
   }
   function saveCfg(msg){
     if(!S.cfgReady){toast('ডাটা লোড হচ্ছে, কয়েক সেকেন্ড পরে আবার সেভ করুন');return Promise.resolve(false)}
@@ -4939,6 +4952,8 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'<div class="ad-card"><b style="color:#b42318">ডেঞ্জার জোন</b><div class="ad-acts"><button class="ad-btn no" id="adClear">সব অর্ডার মুছুন</button></div></div>';
   }
   function statusBar(){
+    if(S.err&&S.err.status!==401&&S.err.status!==403)return '<div class="ad-live" style="background:#fff7e6;color:#b45309;border-color:#f6d9a8">🟠 নেটওয়ার্ক ধীর — নিজে থেকে আবার চেষ্টা চলছে… <button class="ad-btn" id="adRetry" style="margin-left:6px;padding:4px 10px">এখনই</button></div>';
+    if(S.loading)return '<div class="ad-live">⏳ ডাটা লোড হচ্ছে…</div>';
     if(S.err){
       var c=S.err.status, perm=(c===401||c===403);
       return '<div class="ad-card" style="background:#fff1f0;border-color:#f3b4ae"><b>🔴 '+(perm?'Firebase অনুমতি দিচ্ছে না':'ডাটাবেস সংযুক্ত হয়নি')+'</b><p class="ad-note">'
@@ -5137,11 +5152,11 @@ setInterval(fetchFreshAccountConfig, 15000);
     });
   }
   function bindErr(){
-    var r=$('#adRetry');if(r)r.onclick=function(){S.first=null;loadAll().then(render)};
+    var r=$('#adRetry');if(r)r.onclick=function(){S.first=null;S.err=null;S.loading=true;render();loadFast().then(function(){render()})};
     var c=$('#adCopyRules2');if(c)c.onclick=function(){copy(RULES)};
   }
   function refresh(quiet){
-    return loadAll().then(function(){if(!quiet)toast(S.err?errMsg(S.err):'রিফ্রেশ হয়েছে');render()});
+    return loadFast().then(function(){if(!quiet)toast(S.err?errMsg(S.err):'রিফ্রেশ হয়েছে');render()});
   }
 
   function bind(){
@@ -5269,9 +5284,9 @@ setInterval(fetchFreshAccountConfig, 15000);
     var on=location.hash==='#admin';root.hidden=!on;document.body.style.overflow=on?'hidden':'';
     if(!on)return;
     if(authed()){
-      var had=cacheLoad();
-      if(had)render();else root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';
-      loadFast().then(function(){if(location.hash==='#admin'){if(had)softRender();else render()}});
+      cacheLoad();S.loading=true;S.err=null;
+      render();
+      loadFast().then(function(){if(location.hash==='#admin')softRender()});
     }else{S.first=null;render()}
     root.scrollTop=0;
   }
@@ -5282,7 +5297,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     if(root.hidden||!authed()||document.hidden||['dash','orders','cust'].indexOf(S.tab)<0)return;
     var a=document.activeElement;if(a&&(a.id==='adQ'||(a.dataset&&a.dataset.note!==undefined)))return;
     var before=S.orders.length;
-    afb('GET','orders').then(function(j){S.orders=toArr(j);S.err=null;var s=sig();if(s!==S.sig){S.sig=s;if(S.orders.length>before){toast('🔔 নতুন অর্ডার এসেছে!');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}render()}}).catch(function(){});
+    afb('GET','orders').then(function(j){var hadErr=!!S.err;S.orders=toArr(j);S.err=null;var s=sig();if(hadErr&&s===S.sig)render();if(s!==S.sig){S.sig=s;if(S.orders.length>before){toast('🔔 নতুন অর্ডার এসেছে!');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}render()}}).catch(function(){});
   },3000);
 
 
@@ -6103,13 +6118,26 @@ setInterval(fetchFreshAccountConfig, 15000);
   /* ---------------- Wallet Pay ---------------- */
   function walletPay(c){
     WCTX=c;
-    sheet('<h2>Wallet Pay</h2><p class="rg-muted">ব্যালেন্স চেক করা হচ্ছে…</p>');
-    fetchBal().then(function(bal){
-      if(bal+1e-9<c.amount)lowSheet(c,bal);
+    var shown=null,cached=false;
+    try{cached=!!bkey()&&localStorage.getItem(bkey())!=null}catch(e){}
+    function live(){return WCTX===c&&$('amSheet').classList.contains('show')&&!document.querySelector('#amSheetIn [data-sh="wpay"]:disabled')}
+    function show(bal){
+      var ok=bal+1e-9>=c.amount,key=(ok?'1:':'0:')+bal;
+      if(shown===key)return;shown=key;
+      if(!ok)lowSheet(c,bal);
       else sheet('<h2>Wallet Pay</h2><p class="rg-muted">ওয়ালেট ব্যালেন্স থেকে পেমেন্ট নিশ্চিত করুন।</p>'
         +rows([['Package',c.package],['মূল্য','৳'+fmt(c.amount)],['আপনার ব্যালেন্স','৳'+fmt(bal)],['পেমেন্টের পর','৳'+fmt(bal-c.amount),1]])
         +btn('৳'+fmt(c.amount)+' পেমেন্ট করুন','rg-primary','wpay')+btn('বাতিল','rg-secondary','close'));
-    });
+    }
+    /* সেভ করা/লাইভ ব্যালেন্স দিয়ে সঙ্গে সঙ্গে দেখায়, সার্ভারের আসল ব্যালেন্স পেছনে এসে মিলিয়ে নেয় */
+    if(cached)show(BAL);else sheet('<h2>Wallet Pay</h2><p class="rg-muted">ব্যালেন্স চেক করা হচ্ছে…</p>');
+    fetchBal().then(function(bal){if(live())show(bal)});
+    if(!cached)setTimeout(function(){
+      if(shown!==null||!live())return;shown='nb';
+      sheet('<h2>Wallet Pay</h2><p class="rg-muted">ওয়ালেট ব্যালেন্স থেকে পেমেন্ট নিশ্চিত করুন।</p>'
+        +rows([['Package',c.package],['মূল্য','৳'+fmt(c.amount),1]])
+        +btn('৳'+fmt(c.amount)+' পেমেন্ট করুন','rg-primary','wpay')+btn('বাতিল','rg-secondary','close'));
+    },3000);
   }
   function lowSheet(c,bal){
     var need=Math.max(1,Math.ceil(c.amount-bal));
