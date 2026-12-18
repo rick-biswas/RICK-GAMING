@@ -4607,7 +4607,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   function download(name,text,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
   function copy(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('কপি হয়েছে')},function(){prompt('Copy:',t)});else prompt('Copy:',t)}
   function authed(){return !!(window.RG_ADMIN&&window.RG_ADMIN.uid===ADMIN_UID)}
-  function logout(){S.orders=[];S.am=[];S.wal={};S.sig=null;if(window.rgAdminLogout)window.rgAdminLogout()}
+  function logout(){S.orders=[];S.am=[];S.wal={};S.sig=null;try{localStorage.removeItem('rgAdminCacheV1')}catch(e){}if(window.rgAdminLogout)window.rgAdminLogout()}
   function enc(id){return encodeURIComponent(id)}
   function errMsg(e){
     var c=e&&e.status;
@@ -4734,10 +4734,46 @@ setInterval(fetchFreshAccountConfig, 15000);
 
   function loadAll(){
     return Promise.all([afb('GET','orders'),afb('GET','site/cfg'),Promise.resolve(null),afb('GET','addmoney').catch(function(){return null}),afb('GET','wallets').catch(function(){return null})]).then(function(a){
-      S.orders=toArr(a[0]);S.am=amFlat(a[3]);S.wal=a[4]||{};S.cfg=RG.decCfg(a[1]||{});if(!S.homeDirty)S.home=null;S.sig=sig();S.err=null;
+      S.orders=toArr(a[0]);S.am=amFlat(a[3]);S.wal=a[4]||{};S.cfg=RG.decCfg(a[1]||{});S.cfgReady=true;if(!S.homeDirty)S.home=null;S.sig=sig();S.err=null;cacheSave();
     }).catch(function(e){S.err=e});
   }
+  /* ===== দ্রুত ঢোকা: আগের সেভ করা ডাটা সঙ্গে সঙ্গে দেখায়, নতুন ডাটা পেছনে এসে নিজে থেকে আপডেট হয় ===== */
+  var ACK='rgAdminCacheV1';
+  function cacheSave(){try{localStorage.setItem(ACK,JSON.stringify({u:ADMIN_UID,o:S.orders,a:S.am||[],w:S.wal||{}}))}catch(e){}}
+  function cacheLoad(){
+    try{
+      var c=JSON.parse(localStorage.getItem(ACK)||'null');
+      if(c&&c.u===ADMIN_UID&&Array.isArray(c.o)){S.orders=c.o;S.am=c.a||[];S.wal=c.w||{};S.sig=sig();return true}
+    }catch(e){}
+    return false;
+  }
+  function typing(){var a=document.activeElement;return !!(a&&root.contains(a)&&(a.id==='adQ'||(a.dataset&&a.dataset.note!==undefined)||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))}
+  function softRender(){if(!root.hidden&&authed()&&!typing())render()}
+  function loadFast(){
+    /* সাইটের কনফিগ (ছবিসহ ভারী) আর অপেক্ষা করতে হয় না — ফোনে থাকা কপি দিয়েই চালু */
+    if(!S.cfgReady&&!RG._lite&&RG.cfg&&RG.cfg.v){try{S.cfg=JSON.parse(JSON.stringify(RG.cfg));S.cfgReady=true;if(!S.homeDirty)S.home=null}catch(e){}}
+    var ERR='__err__';
+    var pO=afb('GET','orders');
+    afb('GET','addmoney').catch(function(){return ERR}).then(function(j){
+      if(j===ERR)return;S.am=amFlat(j);cacheSave();
+      if(['am','dash'].indexOf(S.tab)>=0)softRender();
+    });
+    afb('GET','wallets').catch(function(){return ERR}).then(function(j){
+      if(j===ERR)return;S.wal=j||{};cacheSave();
+      if(S.tab==='am')softRender();
+    });
+    afb('GET','site/cfg').catch(function(){return ERR}).then(function(c){
+      if(c===ERR||!c||typeof c!=='object')return;
+      if(S.dirty||S.homeDirty||Object.keys(S.touched||{}).length)return;   /* অ্যাডমিন এডিট করছে — তার কাজ মুছবে না */
+      var nc=RG.decCfg(c);
+      if(S.cfgReady&&S.cfg&&S.cfg.v===nc.v)return;
+      S.cfg=nc;S.cfgReady=true;S.home=null;
+      if(['cards','pk','img','set'].indexOf(S.tab)>=0)softRender();
+    });
+    return pO.then(function(o){S.orders=toArr(o);S.sig=sig();S.err=null;cacheSave()}).catch(function(e){S.err=e});
+  }
   function saveCfg(msg){
+    if(!S.cfgReady){toast('ডাটা লোড হচ্ছে, কয়েক সেকেন্ড পরে আবার সেভ করুন');return Promise.resolve(false)}
     S.cfg.v=Date.now();
     return afb('PATCH','site',{cfg:RG.encCfg(S.cfg),v:S.cfg.v}).then(function(){
       RG.cacheCfg(S.cfg);
@@ -5232,7 +5268,11 @@ setInterval(fetchFreshAccountConfig, 15000);
   function sync(){
     var on=location.hash==='#admin';root.hidden=!on;document.body.style.overflow=on?'hidden':'';
     if(!on)return;
-    if(authed()){root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';loadAll().then(render)}else{S.first=null;render()}
+    if(authed()){
+      var had=cacheLoad();
+      if(had)render();else root.innerHTML='<div class="ad-wrap"><div class="ad-empty">লোড হচ্ছে…</div></div>';
+      loadFast().then(function(){if(location.hash==='#admin'){if(had)softRender();else render()}});
+    }else{S.first=null;render()}
     root.scrollTop=0;
   }
   window.addEventListener('hashchange',sync);
