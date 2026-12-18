@@ -949,6 +949,13 @@ body.pg-on .gnav{display:none!important}
 @media(min-width:760px){.gnav{display:none!important}}
 html.rg-wait img{opacity:0!important;transition:none!important}
 html.rg-wait #homeCards{visibility:hidden}
+#homeSkel{display:none}
+html.rg-nocfg #homeSkel{display:block}
+html.rg-nocfg #homeCards{display:none}
+#homeSkel .skh{height:18px;width:46%;border-radius:8px;margin:18px 0 12px}
+#homeSkel .skc{aspect-ratio:1/1;border-radius:16px}
+#homeSkel .skt{height:10px;width:70%;border-radius:6px;margin:8px auto 0}
+#homeSkel .skh,#homeSkel .skc,#homeSkel .skt{background:linear-gradient(110deg,#e6eeff 30%,#f4f8ff 50%,#e6eeff 70%) 0 0/200% 100%;animation:sh 1.4s linear infinite}
 html.rg-wait .avatar img,html.rg-wait .logo img{opacity:1!important}
 html.rg-wait #ffView,html.rg-wait #uidView,html.rg-wait #wmView,html.rg-wait #cxView,html.rg-wait #wlView,html.rg-wait #luView,html.rg-wait #inView,html.rg-wait #ucView{visibility:hidden}
 html.rg-live img{transition:opacity .22s ease}
@@ -1000,6 +1007,10 @@ html.rg-hash:not(.rg-routed) #homeView,html.rg-hash:not(.rg-routed) #siteFooter{
 .ad-search{width:100%;border:1px solid #d8e0ec;border-radius:13px;padding:13px;font:inherit;outline:none;background:#fff}
 .ad-search:focus{border-color:#2563eb}
 .ad-chips{display:flex;gap:8px;margin:10px 0;overflow-x:auto}
+.ad-row b.ad-amt{display:inline-flex;align-items:center;gap:8px;word-break:normal;overflow-wrap:normal}
+.ad-amt em{font-style:normal;min-width:54px;text-align:center;font-weight:800}
+.ad-pm{width:34px;height:34px;border-radius:11px;border:1px solid #cfd9f2;background:#fff;color:#2563eb;font:800 20px/1 inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.ad-pm:active{background:#eaf0ff;transform:scale(.94)}
 .ad-chip{border:0;border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;font-weight:800;background:#e9eef8;color:#334155;white-space:nowrap;cursor:pointer}
 .ad-chip.on{background:#2563eb;color:#fff}
 .ad-ord-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -1345,7 +1356,11 @@ footer{padding-bottom:170px}
 
 
 
-<script>document.documentElement.classList.add('rg-wait');setTimeout(function(){document.documentElement.classList.remove('rg-wait')},900);
+<script>/* নতুন ফোন/প্রথমবার: কনফিগ (কার্ড+ছবি) পেজ পার্সের আগেই নামানো শুরু — স্কেলিটন দেখায়, কার্ড এলেই বদলে যায় */
+(function(){var R=document.documentElement,has=false;try{has=!!(localStorage.getItem('rgSiteCfgV1')||localStorage.getItem('rgSiteCfgLiteV1'))}catch(e){}
+if(has)return;R.classList.add('rg-nocfg');setTimeout(function(){R.classList.remove('rg-nocfg')},12000);
+try{window.__rgPre=fetch('https://rick-biswas-80bcc-default-rtdb.firebaseio.com/site/cfg.json',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return null})}catch(e){}})();
+document.documentElement.classList.add('rg-wait');setTimeout(function(){document.documentElement.classList.remove('rg-wait')},900);
 (function(){var R=document.documentElement,h=location.hash;if(h&&h!=='#')R.classList.add('rg-hash');setTimeout(function(){R.classList.add('rg-routed')},3000);window.addEventListener('load',function(){setTimeout(function(){R.classList.add('rg-live')},500)})})();</script>
 
 </head>
@@ -1414,6 +1429,7 @@ footer{padding-bottom:170px}
     <a class="q" href="#" data-link="messenger"><span class="ic" style="background:linear-gradient(135deg,#00c6ff 0%,#0078ff 55%,#a334fa 100%)"><svg class="f"><use href="#ms"/></svg></span><span><small>Chat</small><b>Messenger</b></span></a>
   </div>
 
+  <div id="homeSkel" aria-hidden="true"><div class="skh"></div><div class="grid"><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div></div><div class="skh"></div><div class="grid"><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div></div><div class="skh"></div><div class="grid"><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div><div><div class="skc"></div><div class="skt"></div></div></div></div>
   <div id="homeCards">
   <div class="sec"><h2><em>FREE FIRE TOPUP</em></h2></div>
   <div class="grid">
@@ -2539,6 +2555,7 @@ footer{padding-bottom:170px}
     var h=(c||RG.cfg).home, root=document.getElementById('homeCards');RG.fixTitles(h);
     RG.moveUc(h);RG.moveFc(h);
     if(!root||!h||!Array.isArray(h.sections)||!h.sections.length)return;
+    document.documentElement.classList.remove('rg-nocfg');
     var im=(c||RG.cfg).images||{};
     var sig=JSON.stringify(h);
     /* বিল্ট-ইন কার্ডের নাম প্রোডাক্ট পেজের টাইটেলেও বসবে */
@@ -2582,6 +2599,16 @@ footer{padding-bottom:170px}
   RG.pull=function(){
     if(RG._pulling)return Promise.resolve();
     RG._pulling=true;
+    var pre=window.__rgPre;window.__rgPre=null;
+    if(pre&&(!(RG.cfg&&RG.cfg.v)||RG._lite)){
+      return pre.then(function(c){
+        if(c&&typeof c==='object'&&(c.v||c.home)){RG.decCfg(c);RG.cacheCfg(c);RG.cfg=c;RG._lite=false;RG.applyAll(c,false);return true}
+        return false;
+      }).catch(function(){return false}).then(function(ok){
+        if(ok){RG._pulling=false;RG.ready();return}
+        RG._pulling=false;return RG.pull();
+      });
+    }
     return RG.fb('GET','site/v').then(function(v){
       if(v==null||(RG.cfg&&RG.cfg.v===v&&!RG._lite))return;
       return RG.fb('GET','site/cfg').then(function(c){
@@ -4499,7 +4526,7 @@ setInterval(fetchFreshAccountConfig, 15000);
         return '<div class="ad-card"><div class="ad-ord-h"><b>Add Money #'+esc(x.id)+'</b><span class="ad-st '+esc(x.status)+'">'+esc(x.status)+'</span></div>'
           +'<div class="ad-row"><span>কাস্টমার</span><b>'+esc(x.name||'-')+'</b></div>'
           +'<div class="ad-row"><span>ইমেইল</span><b data-copy="'+esc(x.email)+'" style="cursor:pointer">'+esc(x.email||'-')+'</b></div>'
-          +'<div class="ad-row"><span>পরিমাণ</span><b>'+money(x.amount)+'</b></div>'
+          +'<div class="ad-row"><span>পরিমাণ</span><b class="ad-amt"><button type="button" class="ad-pm" data-amadj="-1" data-u="'+esc(x.uid)+'" data-id="'+esc(x.id)+'" aria-label="মাইনাস">−</button><em>'+money(x.amount)+'</em><button type="button" class="ad-pm" data-amadj="1" data-u="'+esc(x.uid)+'" data-id="'+esc(x.id)+'" aria-label="প্লাস">+</button></b></div>'
           +'<div class="ad-row"><span>'+esc(x.method)+' TrxID</span><b data-copy="'+esc(x.trx)+'" style="cursor:pointer">'+esc(x.trx)+'</b></div>'
           +'<div class="ad-row"><span>তারিখ</span><b>'+fmt(x.createdAt)+'</b></div>'
           +(x.note?'<div class="ad-row"><span>নোট</span><b>'+esc(x.note)+'</b></div>':'')
@@ -4535,7 +4562,31 @@ setInterval(fetchFreshAccountConfig, 15000);
       afb('PATCH',base,patch).then(function(){toast('অনুরোধ বাতিল করা হয়েছে');return reloadAm()}).catch(function(e){toast(errMsg(e))});
     }
   }
+  /* অ্যাডমিন: Add Money অনুরোধের টাকা প্লাস (+) / মাইনাস (−) করা। Completed হলে কাস্টমারের ওয়ালেটও একই পরিমাণ বদলায় */
+  function amAdj(sign,uid,id){
+    var r=(S.am||[]).filter(function(x){return x.id===id&&x.uid===uid})[0];if(!r)return;
+    var cur=Number(r.amount)||0;
+    var v=prompt((sign>0?'কত টাকা প্লাস (+) করবেন?':'কত টাকা মাইনাস (−) করবেন?')+'\nবর্তমান পরিমাণ: ৳'+cur,'');
+    if(v===null)return;
+    var n=parseFloat(String(v).replace(/[^0-9.]/g,''));
+    if(!isFinite(n)||n<=0)return toast('সঠিক টাকার পরিমাণ দিন');
+    var nw=Math.round((cur+sign*n)*100)/100,delta=Math.round((nw-cur)*100)/100;
+    if(nw<0)return toast('পরিমাণ ০-এর নিচে নামানো যাবে না');
+    var done=r.status==='Completed';
+    if(!confirm('পরিমাণ ৳'+cur+' → ৳'+nw+' করবেন?'+(done?'\n(এটি Completed — তাই কাস্টমারের ওয়ালেটও '+(delta>0?'+':'−')+'৳'+Math.abs(delta)+' বদলাবে)':'')))return;
+    var base='addmoney/'+enc(uid)+'/'+enc(id),d=new Date();
+    afb('GET',base).then(function(f){
+      if(!f||Number(f.amount)!==cur||f.status!==r.status){toast('অনুরোধটি আগেই বদলে গেছে — রিফ্রেশ হচ্ছে');return reloadAm()}
+      var patch={amount:nw,updatedDate:d.toLocaleDateString('en-GB'),updatedTime:d.toLocaleTimeString('en-US')};
+      if(f.origAmount==null)patch.origAmount=cur;
+      return afb('PATCH',base,patch).then(function(){
+        if(!done)return;
+        return afb('PUT','wallets/'+enc(uid)+'/balance',{'.sv':{increment:delta}}).then(null,function(e){afb('PATCH',base,{amount:cur}).catch(function(){});throw e});
+      }).then(function(){toast('✓ পরিমাণ ৳'+nw+' হয়েছে'+(done?' (ওয়ালেটও আপডেট)':''));return reloadAm()});
+    }).catch(function(e){toast(errMsg(e))});
+  }
   function bindAm(){
+    root.querySelectorAll('[data-amadj]').forEach(function(b){b.onclick=function(){amAdj(+b.dataset.amadj,b.dataset.u,b.dataset.id)}});
     root.querySelectorAll('[data-amf]').forEach(function(b){b.onclick=function(){S.amf=b.dataset.amf;render()}});
     root.querySelectorAll('[data-am]').forEach(function(b){b.onclick=function(){amAct(b.dataset.am,b.dataset.u,b.dataset.id)}});
     root.querySelectorAll('[data-wadj]').forEach(function(b){b.onclick=function(){
@@ -5543,6 +5594,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   function updAm(){var v=+($('amInp').value||0);$('amGo').classList.toggle('off',!(v>=MIN))}
   function initAm(){
     if(window.rgAmPrefill){$('amInp').value=String(Math.ceil(window.rgAmPrefill));window.rgAmPrefill=null}
+    else{var cx=restoreCtx();if(!(cx&&cx.type==='addmoney'))$('amInp').value=''}   /* আগের টাকা (যেমন 22) আর থাকবে না — প্রতিবার নতুন করে লিখতে হবে */
     updAm();fetchBal();
   }
   $('amInp').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'').slice(0,6);updAm()});
@@ -5722,6 +5774,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       return makeOrder(c,m,trx);
     }).then(function(){
       clearCtx();
+      if(isAm){var ai=$('amInp');if(ai)ai.value='';updAm()}   /* অনুরোধ জমা হলে Amount ঘর খালি */
       finish(1000,function(){
         pgErr('অর্ডার Pending হয়েছে',true);
         go(isAm?'my-transaction':'my-orders');
