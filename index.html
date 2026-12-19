@@ -628,6 +628,11 @@ html,body{touch-action:pan-y pinch-zoom}
 #inView .pk span,#inView .pk b{pointer-events:none}
 #inView .pk:active{transform:none;background:#eff5ff}
 #inView .pk{-webkit-appearance:none;appearance:none;font-family:inherit}
+/* প্যাকেজ খোপ — যত বড় লেখাই হোক খোপের ভেতরে সুন্দরভাবে ফিট হবে */
+.pk-grid,:is(#uidView,#wmView,#wlView,#cxView,#luView,#inView) .pk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;box-sizing:border-box}
+.pk-grid .pk,:is(#uidView,#wmView,#wlView,#cxView,#luView,#inView) .pk-grid .pk{min-width:0;max-width:100%;width:100%;box-sizing:border-box;min-height:78px;padding:12px 8px;gap:6px;justify-content:center;align-items:center;border-radius:14px;overflow:visible}
+.pk-grid .pk span,:is(#uidView,#wmView,#wlView,#cxView,#luView,#inView) .pk-grid .pk span{display:block;max-width:100%;text-align:center;overflow-wrap:anywhere;word-break:normal;hyphens:none;line-height:1.3;text-wrap:balance}
+.pk-grid .pk b,:is(#uidView,#wmView,#wlView,#cxView,#luView,#inView) .pk-grid .pk b{display:block;max-width:100%;white-space:nowrap;text-align:center}
 .acc{position:fixed;inset:0;z-index:44;background:rgba(10,22,55,.5);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .acc.show{opacity:1;visibility:visible;transition:opacity .3s,visibility 0s}
 .acc-in{position:absolute;top:0;right:0;bottom:0;width:64%;max-width:340px;display:flex;flex-direction:column;background:#fff;box-shadow:-12px 0 36px -10px rgba(10,22,55,.35);transform:translateX(100%);transition:transform .38s cubic-bezier(.2,1,.3,1);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
@@ -6083,6 +6088,32 @@ setInterval(fetchFreshAccountConfig, 15000);
   window.addEventListener('rg-bal',paint);
   window.addEventListener('rg-auth',function(){setTimeout(paint,0)});
   paint();
+})();
+</script>
+<script>
+/* প্যাকেজের নামে '+' এর পরে লাইন ভাঙার সুযোগ দেয় (লেখা বদলায় না) */
+(function(){
+  var raf=0;
+  function fit(){
+    raf=0;
+    var list=document.querySelectorAll('.pk-grid .pk span');
+    for(var k=0;k<list.length;k++){
+      var sp=list[k];
+      if(sp.querySelector('wbr'))continue;
+      if(sp.childNodes.length!==1||sp.firstChild.nodeType!==3)continue;
+      var t=sp.firstChild.nodeValue;
+      if(t.indexOf('+')<0)continue;
+      var parts=t.split('+'),f=document.createDocumentFragment();
+      for(var i=0;i<parts.length;i++){
+        f.appendChild(document.createTextNode(i<parts.length-1?parts[i]+'+':parts[i]));
+        if(i<parts.length-1)f.appendChild(document.createElement('wbr'));
+      }
+      sp.textContent='';sp.appendChild(f);
+    }
+  }
+  function sched(){if(!raf)raf=requestAnimationFrame(fit)}
+  try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  sched();
 })();
 </script>
 </body>
