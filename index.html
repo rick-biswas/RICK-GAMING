@@ -5670,7 +5670,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   function titleOf(c){return c.type==='addmoney'?'Add Money':(c.package||'Order')}
   function tbar(k){
     var l=k==='home'?'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><path d="M13.500 8l-4 4 4 4"/></svg>';
-    return '<div class="pg-tbar'+(k==='home'?' lg':'')+'"><button type="button" data-tb="back" aria-label="Back">'+l+'</button><button type="button" data-tb="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
+    return '<div class="pg-tbar'+(k==='home'?' lg':'')+'"><button type="button" data-tb="'+(k==='home'?'home':'back')+'" aria-label="'+(k==='home'?'Home':'Back')+'">'+l+'</button><button type="button" data-tb="x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
   }
   var LIST_INFO='';
   window.rgPayRefresh=function(){
@@ -5741,7 +5741,20 @@ setInterval(fetchFreshAccountConfig, 15000);
 
   $('pgBody').addEventListener('click',function(e){
     var tb=e.target.closest('[data-tb]');
-    if(tb){(tb.getAttribute('data-tb')==='x'?$('pgClose'):$('pgBack')).click();return}
+    if(tb){
+      var tbk=tb.getAttribute('data-tb');
+      if(tbk==='home'){          /* ঘর আইকন → সরাসরি সাইটের হোম পেজ */
+        clearCtx();hideSheet();closeAcc();
+        if(location.hash===''||location.hash==='#'){route()}else{location.hash=''}
+        var hv=$('homeView'),ft=$('siteFooter'),pv=$('pgView'),av=$('amView');
+        if(pv)pv.hidden=true;if(av)av.hidden=true;
+        if(hv)hv.hidden=false;if(ft)ft.hidden=false;
+        document.body.classList.remove('pg-on');
+        window.scrollTo(0,0);
+        return;
+      }
+      (tbk==='x'?$('pgClose'):$('pgBack')).click();return
+    }
     var m=e.target.closest('[data-m]');
     if(m){go(m.getAttribute('data-m')==='Nagad'?'pay-nagad':'pay-bkash');return}
     var cp=e.target.closest('[data-cp]');
