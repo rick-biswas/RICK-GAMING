@@ -6064,6 +6064,7 @@ setInterval(fetchFreshAccountConfig, 15000);
     [].forEach.call(document.querySelectorAll('.ucd'),function(d){d.className='ucd';d.textContent=''});
     [].forEach.call(document.querySelectorAll('.po[data-pay="Instant Pay"]'),function(b){b.click()});
   }
+  window.rgWipeForm=function(){ if(!PAY.test(location.hash)) wipe(); };
   var last=location.hash;
   window.addEventListener('hashchange',function(){
     var h=location.hash;
@@ -6159,6 +6160,8 @@ setInterval(fetchFreshAccountConfig, 15000);
 })();
 window.rgSoftRefresh=function(){
   var R=window.RG||{};
+  /* রিফ্রেশ দিলে সিলেক্ট করা প্যাকেজ ও লেখা UID মুছে যাবে (পেমেন্ট পেজে নয়) */
+  try{window.rgWipeForm&&window.rgWipeForm()}catch(e){}
   try{R.pull&&R.pull()}catch(e){}
   try{R.syncStatus&&R.syncStatus(true)}catch(e){}
   try{R.userOrdersSync&&R.userOrdersSync()}catch(e){}
