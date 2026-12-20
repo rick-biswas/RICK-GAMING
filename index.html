@@ -6137,5 +6137,16 @@ setInterval(fetchFreshAccountConfig, 15000);
   sched();
 })();
 </script>
+<script>
+/* অ্যাপের পুল-টু-রিফ্রেশ: পেজ রিলোড না করে ডাটা আপডেট — কার্ড/ব্যানার/লেআউট একটুও নড়ে না */
+window.rgSoftRefresh=function(){
+  var R=window.RG||{};
+  try{R.pull&&R.pull()}catch(e){}
+  try{R.syncStatus&&R.syncStatus(true)}catch(e){}
+  try{R.userOrdersSync&&R.userOrdersSync()}catch(e){}
+  try{window.onRefreshBalance&&window.onRefreshBalance()}catch(e){}
+  return true;
+};
+</script>
 </body>
 </html>
