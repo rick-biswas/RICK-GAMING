@@ -5398,7 +5398,20 @@ setInterval(fetchFreshAccountConfig, 15000);
         .then(function(){ return a.currentUser ? a.currentUser.getIdToken() : null; });
     }).catch(function(){ return null; });
   };
+  // অ্যাপের ভিতরে: ফোনের সব জিমেইল দেখিয়ে নেটিভ Google লগইন
+  window.onNativeGoogleLogin = function(idToken, code){
+    var cb = window.__nativeCb; window.__nativeCb = null;
+    if (!idToken) { if (code && code !== '12501' && code !== '12502') alert('লগইন হয়নি, আবার চেষ্টা করুন (' + code + ')'); return; }
+    if (cb) cb(idToken);
+  };
   window.rgAdminLogin = function(){
+    if (window.AndroidBridge) {
+      window.__nativeCb = function(tk){
+        adminSdk().then(function(a){ return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tk)); })
+          .catch(function(){ alert('লগইন হয়নি, ইন্টারনেট চেক করে আবার চেষ্টা করুন'); });
+      };
+      window.AndroidBridge.googleLogin(); return;
+    }
     adminSdk().then(function(a){
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({prompt:'select_account'});
@@ -5434,6 +5447,13 @@ setInterval(fetchFreshAccountConfig, 15000);
   window.rgLogin = function(){
     if (window.RG_USER) return;
     if (!getKey()) { toast('Gmail লগইন চালু করতে Firebase apiKey বসাতে হবে'); return; }
+    if (window.AndroidBridge) {
+      window.__nativeCb = function(tk){
+        sdk().then(function(a){ return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tk)); })
+          .catch(function(){ toast('লগইন হয়নি, আবার চেষ্টা করুন'); });
+      };
+      window.AndroidBridge.googleLogin(); return;
+    }
     sdk().then(function(a){
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({prompt:'select_account'});
