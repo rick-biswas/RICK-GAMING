@@ -6139,6 +6139,20 @@ setInterval(fetchFreshAccountConfig, 15000);
 </script>
 <script>
 /* অ্যাপের পুল-টু-রিফ্রেশ: পেজ রিলোড না করে ডাটা আপডেট — কার্ড/ব্যানার/লেআউট একটুও নড়ে না */
+/* পুল-টু-রিফ্রেশ কেবল তখনই, যখন আঙুল যে অংশে পড়েছে সেটা (এবং পেজ) একদম ওপরে — লগইন/কন্টাক্ট ইত্যাদির ভেতরের স্ক্রল আর আটকাবে না */
+(function(){
+  function atTop(t){
+    try{
+      var P=document.getElementById('accPanel'); if(P&&P.classList.contains('show'))return false;
+      if(document.querySelector('.pop.show,.rg-modal.show'))return false;
+      for(var e=t;e&&e!==document.documentElement;e=e.parentElement){ if(e.nodeType===1&&e.scrollTop>0)return false; }
+      return (window.pageYOffset||document.documentElement.scrollTop||0)<=0;
+    }catch(x){return true}
+  }
+  document.addEventListener('touchstart',function(ev){
+    try{ if(window.AndroidBridge&&window.AndroidBridge.pullOk)window.AndroidBridge.pullOk(atTop(ev.target)); }catch(x){}
+  },{capture:true,passive:true});
+})();
 window.rgSoftRefresh=function(){
   var R=window.RG||{};
   try{R.pull&&R.pull()}catch(e){}
