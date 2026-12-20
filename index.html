@@ -2705,7 +2705,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
     RG.fb('GET','userOrders/'+encodeURIComponent(uid)).then(function(m){
       var ids=Object.keys(m||{}).filter(function(id){return !have[id]});
       return Promise.all(ids.map(function(id){
-        return RG.fb('GET','orders/'+encodeURIComponent(id)).then(function(s){if(!s)return null;s.id=s.id||id;s.synced=1;return s}).catch(function(){return null});
+        return RG.fb('GET','orders/'+encodeURIComponent(id)).then(function(s){if(!s){var v=m&&m[id];if(v&&typeof v==='object')s=v;else return null}s.id=s.id||id;s.synced=1;return s}).catch(function(){return null});
       }));
     }).then(function(list){
       list=(list||[]).filter(Boolean);
@@ -5124,7 +5124,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       $('#adJson').onclick=function(){download('orders-backup-'+Date.now()+'.json',JSON.stringify(S.orders,null,2),'application/json')};
             $('#adClear').onclick=function(){
         if(!confirm('সব অর্ডার স্থায়ীভাবে মুছে যাবে। নিশ্চিত?'))return;
-        afb('DELETE','orders').then(function(){S.orders=[];S.sig=sig();toast('সব অর্ডার মুছে ফেলা হয়েছে');render()}).catch(function(e){toast(errMsg(e))});
+        Promise.all(S.orders.filter(function(x){return x.userUid}).map(function(x){return afb('PUT','userOrders/'+enc(x.userUid)+'/'+enc(x.id),x)})).then(function(){return afb('DELETE','orders')}).then(function(){S.orders=[];S.sig=sig();toast('সব অর্ডার মুছে ফেলা হয়েছে');render()}).catch(function(e){toast(errMsg(e))});
       };
     }
   }
@@ -5147,7 +5147,8 @@ setInterval(fetchFreshAccountConfig, 15000);
     var patch={status:a,updatedDate:ds,updatedTime:ts},hasNote=false,nv='';
     if(a!=='del'){var ta=root.querySelector('textarea[data-note="'+id.replace(/"/g,'')+'"]');if(ta){hasNote=true;nv=ta.value.trim();patch.note=nv}}
     var rd=(a==='Completed'||a==='Cancelled')?RG.redact(S.orders[i].fields):null;if(rd)patch.fields=rd;
-    var req=a==='del'?afb('DELETE','orders/'+enc(id)):afb('PATCH','orders/'+enc(id),patch);
+    var _o=S.orders[i],_uu=_o.userUid;
+    var req=a==='del'?(_uu?afb('PUT','userOrders/'+enc(_uu)+'/'+enc(id),_o):Promise.resolve()).then(function(){return afb('DELETE','orders/'+enc(id))}):afb('PATCH','orders/'+enc(id),patch);
     req.then(function(){
       if(a!=='del')walletSync(S.orders[i],a);
       if(rd)S.orders[i].fields=rd;
