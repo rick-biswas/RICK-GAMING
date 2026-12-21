@@ -5707,10 +5707,12 @@ setInterval(fetchFreshAccountConfig, 15000);
   function renderList(){
     var c=CTX;
     var iu=((window.RG&&RG.cfg&&RG.cfg.images)||{})['pay-info.jpg']||'';LIST_INFO=iu;
-    var infoHtml=iu?'<div class="pg-infoimg"><img src="'+esc(iu)+'" alt="" loading="lazy" decoding="async"></div>'
-      :'<div class="pg-note"><div class="pg-nt"><svg viewBox="0 0 48 48"><path d="M6 20l22-10v28L6 28z" fill="#fff"/><path d="M28 10l6-3v34l-6-3z" fill="#e11d2e"/><rect x="8" y="26" width="9" height="12" rx="3" fill="#e11d2e"/><path d="M38 17l6-4M38 24h7M38 31l6 4" stroke="#ffd84a" stroke-width="3" stroke-linecap="round"/></svg><span>গুরুত্বপূর্ণ তথ্য</span></div>'
+    var NOTE='<div class="pg-note"><div class="pg-nt"><svg viewBox="0 0 48 48"><path d="M6 20l22-10v28L6 28z" fill="#fff"/><path d="M28 10l6-3v34l-6-3z" fill="#e11d2e"/><rect x="8" y="26" width="9" height="12" rx="3" fill="#e11d2e"/><path d="M38 17l6-4M38 24h7M38 31l6 4" stroke="#ffd84a" stroke-width="3" stroke-linecap="round"/></svg><span>গুরুত্বপূর্ণ তথ্য</span></div>'
       +'<p>কারো ট্রানজেকশন বসানোর পরে যদি <mark>টাকা অ্যাড না হয়</mark> তাহলে দ্রুত সাপোর্টে যোগাযোগ করুন।</p>'
       +'<a href="#" data-link="telegram-channel">সাপোর্টে যোগাযোগ করুন</a></div>';
+    /* অ্যাডমিনে ছবি দেওয়া থাকলে সেটা, না থাকলে GitHub-এর pay-note.jpg, সেটাও না থাকলে লেখা */
+    var infoHtml=iu?'<div class="pg-infoimg"><img src="'+esc(iu)+'" alt="" loading="lazy" decoding="async"></div>'
+      :'<div class="pg-infoimg"><img src="pay-note.jpg" alt="" decoding="async" data-pn="1"></div>';
     $('pgBody').innerHTML=tbar('home')
       +'<div class="pg-card pg-hero">'+logoHtml()+'<h2 class="pg-site" data-site-name>…</h2>'
       +'</div>'
@@ -5720,6 +5722,8 @@ setInterval(fetchFreshAccountConfig, 15000);
         +'<button type="button" class="pg-m ng" data-m="Nagad">'+mImg('Nagad')+'<small>Send Money</small></button>'
       +'</div>'
       +infoHtml;
+    var pn=$('pgBody').querySelector('img[data-pn]');
+    if(pn)pn.addEventListener('error',function(){var w=pn.parentNode;if(w)w.outerHTML=NOTE});
     fillNames($('pgBody'));
   }
 
