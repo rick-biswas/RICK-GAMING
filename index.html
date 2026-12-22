@@ -6195,5 +6195,93 @@ window.rgSoftRefresh=function(){
   wire('lgTop','gnTop'); wire('lgContact','gnContact');
 })();
 </script>
+<script>
+/* ===== স্বাগতম ভয়েস: ব্যানারের CLOSE চাপলে সাথে সাথে বলবে ===== */
+(function(){
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+  var TEXT = 'রিক গেমিং টপ আপ-এ আপনাকে স্বাগতম্';
+  var voices = [];
+  function load(){ try { voices = speechSynthesis.getVoices() || []; } catch(e){} }
+  load();
+  if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', load);
+
+  function speak(){
+    try {
+      load();
+      var bn = voices.filter(function(v){ return /^bn/i.test(v.lang) || /bengali|bangla/i.test(v.name); });
+      var v = bn.filter(function(v){ return /female|bn[-_]bd/i.test(v.name + ' ' + v.lang); })[0] || bn[0];
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(TEXT);
+      u.lang = v ? v.lang : 'bn-BD';
+      if (v) u.voice = v;
+      u.rate = 0.88;
+      u.pitch = 1.15;
+      u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch(e){}
+  }
+
+  var pop = document.getElementById('pop');
+  var btn = document.getElementById('pclose');
+  if (btn) btn.addEventListener('click', speak);
+  if (pop) pop.addEventListener('click', function(e){ if (e.target === pop) speak(); });
+})();
+</script>
+<script>
+/* ===== অর্ডার ভয়েস: Pending / Completed / Cancelled হলে সাথে সাথে বলবে ===== */
+(function(){
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return;
+  var MSG = {
+    Pending: 'আপনার অর্ডার পেন্ডিং হয়েছে। খুব তাড়াতাড়ি কমপ্লিট হবে, একটু অপেক্ষা করুন।',
+    Completed: 'আপনার অর্ডার কমপ্লিট করা হয়েছে। সাথে থাকার জন্য ধন্যবাদ।',
+    Cancelled: 'আপনার ট্রানজেকশন আইডি ভুল। সঠিক ট্রানজেকশন আইডি দিয়ে আবার চেষ্টা করুন।'
+  };
+  var waiting = [], active = false;
+
+  function say(text){
+    try {
+      var vs = speechSynthesis.getVoices() || [];
+      var bn = vs.filter(function(v){ return /^bn/i.test(v.lang) || /bengali|bangla/i.test(v.name); })[0];
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = bn ? bn.lang : 'bn-BD';
+      if (bn) u.voice = bn;
+      u.rate = 0.9;
+      u.pitch = 1.1;
+      speechSynthesis.speak(u);
+    } catch(e){}
+  }
+  /* ব্রাউজার প্রথম টাচের আগে আওয়াজ আটকায়, তাই তখন জমা রাখে */
+  function allowed(){ return active || !!(navigator.userActivation && navigator.userActivation.hasBeenActive); }
+  function announce(st){ if (allowed()) say(MSG[st]); else waiting.push(MSG[st]); }
+  function onTouch(){
+    active = true;
+    waiting.splice(0).forEach(say);
+  }
+  window.addEventListener('click', onTouch, true);
+  window.addEventListener('keydown', onTouch, true);
+
+  function check(){
+    try {
+      if (!window.rgOrdKey) return;
+      var key = window.rgOrdKey();
+      var list = JSON.parse(localStorage.getItem(key) || '[]') || [];
+      var store = 'rgVoiceSt:' + key;
+      var seen = JSON.parse(localStorage.getItem(store) || '{}') || {};
+      var changed = false;
+      list.forEach(function(o){
+        if (!o || !o.id || seen[o.id] === o.status) return;
+        var isNew = !seen[o.id];
+        seen[o.id] = o.status;
+        changed = true;
+        /* পুরোনো অর্ডার প্রথমবার লোড হলে কিছু বলবে না */
+        if (isNew && !(o.status === 'Pending' && Date.now() - new Date(o.createdAt).getTime() < 60000)) return;
+        if (MSG[o.status]) announce(o.status);
+      });
+      if (changed) localStorage.setItem(store, JSON.stringify(seen));
+    } catch(e){}
+  }
+  setInterval(check, 500);
+})();
+</script>
 </body>
 </html>
