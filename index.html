@@ -1466,84 +1466,6 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
 
   </div>
 
-<section id="roBox" aria-label="Recent Orders">
-  <style>
-  #roBox{margin:22px 0;border:1px solid #e5e8ef;border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,60,.06);color:#0b1030}
-  #roBox .ro-h{display:flex;align-items:center;gap:14px;padding:18px;background:linear-gradient(100deg,#fdeef2,#fff 55%);border-bottom:1px solid #e9ebf0}
-  #roIcon{width:62px;height:62px;flex:none;border-radius:18px;background:#fce7ec;color:#e8335c;display:grid;place-items:center;overflow:hidden;border:0;padding:0}
-  #roIcon img{width:100%;height:100%;object-fit:cover}
-  #roBox h3{margin:0;font-size:20px}
-  #roBox .ro-live{color:#43a84a;font-weight:700;font-size:14px}
-  #roRef{margin-left:auto;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #e5e8ef;background:#fff;color:#64708a;display:grid;place-items:center;cursor:pointer}
-  #roRef.spin svg{animation:roSpin .7s linear infinite}
-  @keyframes roSpin{to{transform:rotate(360deg)}}
-  .ro-r{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid #e9ebf0}
-  .ro-r:last-child{border:0}
-  .ro-a{width:44px;height:44px;flex:none;border-radius:50%;background:#5a4038;color:#fff;display:grid;place-items:center;font-size:19px;overflow:hidden}
-  .ro-a img{width:100%;height:100%;object-fit:cover}
-  .ro-n{flex:1;min-width:0}
-  .ro-n b,.ro-n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ro-n small,.ro-t{color:#64708a;font-size:12.5px}
-  .ro-t{text-align:right}
-  .ro-s{font-weight:700;font-size:13px;padding:7px 11px;border-radius:99px;background:#e6f5e9;color:#3a9c42}
-  .ro-s.p{background:#fff4dc;color:#a86b00}
-  .ro-e{padding:22px;text-align:center;color:#64708a}
-  </style>
-  <div class="ro-h">
-    <button type="button" id="roIcon" aria-label="আইকন"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2M9 14l2 2 4-4"/></svg></button>
-    <div><h3>Recent Orders</h3><span class="ro-live">● Live</span></div>
-    <button type="button" id="roRef" aria-label="রিফ্রেশ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg></button>
-  </div>
-  <div id="roList"><div class="ro-e">লোড হচ্ছে…</div></div>
-  <script>
-  (function(){
-    var DB='https://rick-gaming-a09ea-default-rtdb.asia-southeast1.firebasedatabase.app';
-    var list=document.getElementById('roList'),ref=document.getElementById('roRef'),ic=document.getElementById('roIcon'),busy=false;
-    function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-    function get(p){return fetch(DB+'/'+p,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
-    function ago(t){var s=Math.max(1,Math.floor((Date.now()-t)/1000)),u=s<60?[s,'second']:s<3600?[s/60|0,'minute']:s<86400?[s/3600|0,'hour']:[s/86400|0,'day'];return u[0]+' '+u[1]+(u[0]>1?'s':'')+' ago'}
-    function pic(src,box,alt){if(!src)return;var i=new Image();i.referrerPolicy='no-referrer';i.alt='';i.onload=function(){box.textContent='';box.appendChild(i)};i.src=src}
-    function load(){
-      if(busy)return;busy=true;ref.classList.add('spin');
-      get('recent.json?orderBy=%22at%22&limitToLast=5').then(function(d){
-        var a=Object.keys(d||{}).map(function(k){return d[k]}).sort(function(x,y){return y.at-x.at});
-        list.textContent='';
-        if(!a.length)list.appendChild(el('div','ro-e','এখনো কোনো অর্ডার নেই'));
-        a.forEach(function(o){
-          var r=el('div','ro-r'),av=el('div','ro-a',String(o.name||'?').charAt(0).toUpperCase()),n=el('div','ro-n'),done=o.status==='Completed';
-          if(/^https:/.test(o.photo||''))pic(o.photo,av);
-          n.appendChild(el('b',0,o.name||'User'));
-          n.appendChild(el('small',0,(o.package||'')+' - ৳'+String(o.price==null?'':o.price).replace(/[^0-9.]/g,'')));
-          [av,n,el('div','ro-t',ago(o.at)),el('span','ro-s'+(done?'':' p'),done?'✓ Done':o.status)].forEach(function(x){r.appendChild(x)});
-          list.appendChild(r);
-        });
-      }).catch(function(){list.textContent='';list.appendChild(el('div','ro-e','অর্ডার লোড হয়নি। রিফ্রেশ বাটনে চাপ দিন।'))})
-      .then(function(){setTimeout(function(){busy=false;ref.classList.remove('spin')},500)});
-    }
-    ref.onclick=load;
-    /* আইকনের ছবি: অ্যাডমিন লগইন থাকলে আইকনে চাপ দিয়ে ছবি দিন */
-    pic('recent.png',ic);
-    get('recentIcon.json').then(function(v){if(v)pic(v,ic)}).catch(function(){});
-    ic.onclick=function(){
-      if(!window.RG_ADMIN)return;
-      var f=document.createElement('input');f.type='file';f.accept='image/*';
-      f.onchange=function(){
-        var im=new Image();
-        im.onload=function(){
-          var c=document.createElement('canvas'),m=Math.min(im.width,im.height);c.width=c.height=192;
-          c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,192,192);
-          var v=c.toDataURL('image/png');
-          RG.fb('PUT','recentIcon',v,true).then(function(){pic(v,ic)}).catch(function(){alert('ছবি সেভ হয়নি। Firebase Rules আপডেট করেছেন কিনা দেখুন।')});
-        };
-        im.src=URL.createObjectURL(f.files[0]);
-      };
-      f.click();
-    };
-    load();
-    setInterval(function(){var h=document.getElementById('homeView');if(!document.hidden&&h&&!h.hidden)load()},15000);
-  })();
-  </script>
-</section>
 </main>
 
 <main class="wrap" id="ffView" hidden>
@@ -2250,6 +2172,84 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
     </div>
     <div class="notes">
       <div class="note"><span class="ni"><svg class="i"><use href="#info"/></svg></span><div><b>নোটিশ:</b><p>যেকোনো অর্ডার-সংক্রান্ত সমস্যার জন্য <a href="https://wa.me/8801620576948" target="_blank" rel="noopener noreferrer" data-link="whatsapp" style="color:inherit;font-weight:700;text-decoration:none">WhatsApp</a>-এ অর্ডারের স্ক্রিনশট এবং পেমেন্টের ট্রানজেকশন আইডি লিখে মেসেজ দিন।</p></div></div>
+    <section id="roBox" aria-label="Recent Orders">
+  <style>
+  #roBox{margin:14px 0 0;border:1px solid #e5e8ef;border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,60,.06);color:#0b1030}
+  #roBox .ro-h{display:flex;align-items:center;gap:14px;padding:18px;background:linear-gradient(100deg,#fdeef2,#fff 55%);border-bottom:1px solid #e9ebf0}
+  #roIcon{width:62px;height:62px;flex:none;border-radius:18px;background:#fce7ec;color:#e8335c;display:grid;place-items:center;overflow:hidden;border:0;padding:0}
+  #roIcon img{width:100%;height:100%;object-fit:cover}
+  #roBox h3{margin:0;font-size:20px}
+  #roBox .ro-live{color:#43a84a;font-weight:700;font-size:14px}
+  #roRef{margin-left:auto;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #e5e8ef;background:#fff;color:#64708a;display:grid;place-items:center;cursor:pointer}
+  #roRef.spin svg{animation:roSpin .7s linear infinite}
+  @keyframes roSpin{to{transform:rotate(360deg)}}
+  .ro-r{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid #e9ebf0}
+  .ro-r:last-child{border:0}
+  .ro-a{width:44px;height:44px;flex:none;border-radius:50%;background:#5a4038;color:#fff;display:grid;place-items:center;font-size:19px;overflow:hidden}
+  .ro-a img{width:100%;height:100%;object-fit:cover}
+  .ro-n{flex:1;min-width:0}
+  .ro-n b,.ro-n small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ro-n small,.ro-t{color:#64708a;font-size:12.5px}
+  .ro-t{text-align:right}
+  .ro-s{font-weight:700;font-size:13px;padding:7px 11px;border-radius:99px;background:#e6f5e9;color:#3a9c42}
+  .ro-s.p{background:#fff4dc;color:#a86b00}
+  .ro-e{padding:22px;text-align:center;color:#64708a}
+  </style>
+  <div class="ro-h">
+    <button type="button" id="roIcon" aria-label="আইকন"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2M9 14l2 2 4-4"/></svg></button>
+    <div><h3>Recent Orders</h3><span class="ro-live">● Live</span></div>
+    <button type="button" id="roRef" aria-label="রিফ্রেশ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg></button>
+  </div>
+  <div id="roList"></div>
+  <script>
+  (function(){
+    var DB='https://rick-gaming-a09ea-default-rtdb.asia-southeast1.firebasedatabase.app';
+    var list=document.getElementById('roList'),ref=document.getElementById('roRef'),ic=document.getElementById('roIcon'),busy=false;
+    function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+    function get(p){return fetch(DB+'/'+p,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+    function ago(t){var s=Math.max(1,Math.floor((Date.now()-t)/1000)),u=s<60?[s,'second']:s<3600?[s/60|0,'minute']:s<86400?[s/3600|0,'hour']:[s/86400|0,'day'];return u[0]+' '+u[1]+(u[0]>1?'s':'')+' ago'}
+    function pic(src,box,alt){if(!src)return;var i=new Image();i.referrerPolicy='no-referrer';i.alt='';i.onload=function(){box.textContent='';box.appendChild(i)};i.src=src}
+    function load(){
+      if(busy)return;busy=true;ref.classList.add('spin');
+      get('recent.json?orderBy=%22at%22&limitToLast=5').then(function(d){
+        var a=Object.keys(d||{}).map(function(k){return d[k]}).sort(function(x,y){return y.at-x.at});
+        list.textContent='';
+        if(!a.length)list.appendChild(el('div','ro-e','এখনো কোনো অর্ডার নেই'));
+        a.forEach(function(o){
+          var r=el('div','ro-r'),av=el('div','ro-a',String(o.name||'?').charAt(0).toUpperCase()),n=el('div','ro-n'),done=o.status==='Completed';
+          if(/^https:/.test(o.photo||''))pic(o.photo,av);
+          n.appendChild(el('b',0,o.name||'User'));
+          n.appendChild(el('small',0,(o.package||'')+' - ৳'+String(o.price==null?'':o.price).replace(/[^0-9.]/g,'')));
+          [av,n,el('div','ro-t',ago(o.at)),el('span','ro-s'+(done?'':' p'),done?'✓ Done':o.status)].forEach(function(x){r.appendChild(x)});
+          list.appendChild(r);
+        });
+      }).catch(function(){if(!list.querySelector('.ro-r'))list.textContent=''})
+      .then(function(){setTimeout(function(){busy=false;ref.classList.remove('spin')},500)});
+    }
+    ref.onclick=load;
+    /* আইকনের ছবি: অ্যাডমিন লগইন থাকলে আইকনে চাপ দিয়ে ছবি দিন */
+    pic('recent.png',ic);
+    get('recentIcon.json').then(function(v){if(v)pic(v,ic)}).catch(function(){});
+    ic.onclick=function(){
+      if(!window.RG_ADMIN)return;
+      var f=document.createElement('input');f.type='file';f.accept='image/*';
+      f.onchange=function(){
+        var im=new Image();
+        im.onload=function(){
+          var c=document.createElement('canvas'),m=Math.min(im.width,im.height);c.width=c.height=192;
+          c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,192,192);
+          var v=c.toDataURL('image/png');
+          RG.fb('PUT','recentIcon',v,true).then(function(){pic(v,ic)}).catch(function(){alert('ছবি সেভ হয়নি। Firebase Rules আপডেট করেছেন কিনা দেখুন।')});
+        };
+        im.src=URL.createObjectURL(f.files[0]);
+      };
+      f.click();
+    };
+    load();
+    setInterval(function(){var h=document.getElementById('homeView');if(!document.hidden&&h&&!h.hidden)load()},15000);
+  })();
+  </script>
+</section>
     </div>
     <h2>Contact Us</h2>
     <a class="help" href="https://wa.me/8801620576948" target="_blank" rel="noopener noreferrer" data-link="whatsapp">
