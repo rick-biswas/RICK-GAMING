@@ -1440,6 +1440,16 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
 .or-dates .or-dt:nth-child(2) .di.rf{animation:orRf .7s linear infinite}
 @keyframes orRf{to{transform:rotate(360deg)}}
 </style>
+<style>
+footer .dl.dl-app .al{display:block;width:80px;height:80px;margin:0 auto 18px;border-radius:20px;object-fit:cover;box-shadow:0 10px 20px -8px rgba(0,0,0,.45)}
+footer .dl.dl-app .ab{display:flex;align-items:center;justify-content:center;gap:16px;width:max-content;max-width:100%;margin:0 auto;padding:11px 24px;box-sizing:border-box;background:#000;color:#fff;border:1.5px solid #888;border-radius:14px;text-align:left;text-decoration:none}
+footer .dl.dl-app .ab small{display:block;font-size:11px;letter-spacing:1px}
+footer .dl.dl-app .ab b{display:block;font-size:23px;line-height:1.15}
+</style>
+<style>
+footer .dl.dl-photo .rs-t{position:absolute;inset:0;display:flex;touch-action:pan-y}
+footer .dl.dl-photo .rs-s{position:relative;flex:0 0 100%;height:100%}
+</style>
 </head>
 <body>
 
@@ -2323,8 +2333,42 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
       <span class="go"><svg class="i"><use href="#arr"/></svg></span>
     </a>
     <section class="dl dl-photo" aria-label="ব্যানার">
-      <!-- আপনার ছবি: index.html-এর পাশে banner.png নামে রাখুন -->
-      <img src="banner.png" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">
+      <!-- ৫টা ছবি: banner.png, banner2.png, banner3.png, banner4.png, banner5.png (বা .jpg) -->
+      <div class="rs-t" id="rsTrack">
+        <div class="rs-s"><img src="banner.png" alt="" decoding="async" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='banner.jpg'}else this.parentNode.remove()"></div>
+        <div class="rs-s"><img src="banner2.png" alt="" decoding="async" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='banner2.jpg'}else this.parentNode.remove()"></div>
+        <div class="rs-s"><img src="banner3.png" alt="" decoding="async" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='banner3.jpg'}else this.parentNode.remove()"></div>
+        <div class="rs-s"><img src="banner4.png" alt="" decoding="async" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='banner4.jpg'}else this.parentNode.remove()"></div>
+        <div class="rs-s"><img src="banner5.png" alt="" decoding="async" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='banner5.jpg'}else this.parentNode.remove()"></div>
+      </div>
+    </section>
+    <script>
+    (function(){
+      var t=document.getElementById('rsTrack'),x=null,timer,busy=false;
+      function go(d){
+        if(busy||t.children.length<2)return;busy=true;
+        if(d<0){t.style.transition='none';t.insertBefore(t.lastElementChild,t.firstElementChild);t.style.transform='translateX(-100%)';t.offsetWidth}
+        t.style.transition='transform .6s ease';t.style.transform=d<0?'translateX(0)':'translateX(-100%)';
+        setTimeout(function(){
+          if(d>0){t.style.transition='none';t.appendChild(t.firstElementChild);t.style.transform='translateX(0)'}
+          busy=false;
+        },650);
+      }
+      function play(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden)go(1)},4000)}
+      t.addEventListener('touchstart',function(e){x=e.touches[0].clientX;clearInterval(timer)},{passive:true});
+      t.addEventListener('touchend',function(e){if(x!==null){var d=e.changedTouches[0].clientX-x;if(Math.abs(d)>40)go(d<0?1:-1)}x=null;play()},{passive:true});
+      t.addEventListener('touchcancel',function(){x=null;play()},{passive:true});
+      play();
+    })();
+    </script>
+    <section class="dl dl-app" aria-label="Download App">
+      <!-- অ্যাপ লোগো: index.html-এর পাশে app-logo.png নামে রাখুন -->
+      <img class="al" src="app-logo.png" alt="" decoding="async" onerror="this.onerror=function(){this.style.display='none'};this.src='favicon.png'">
+      <h3>DOWNLOAD OUR MOBILE APP</h3>
+      <a class="ab" href="https://github.com/rick-biswas/RICK-GAMING/releases/download/v1.27.0/app-debug.apk" rel="noopener">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M5 21h14"/></svg>
+        <span><small>DOWNLOAD NOW</small><b>Android App</b></span>
+      </a>
     </section>
     <p class="copy">© <span data-site-name>RICK-GAMING</span>. All rights reserved.</p>
   </div>
@@ -5613,6 +5657,7 @@ setInterval(fetchFreshAccountConfig, 15000);
 
   window.rgLogin = function(){
     if (window.RG_USER) return;
+    try { sessionStorage.setItem('rgGoHome', String(Date.now())); } catch(e) {}
     if (!getKey()) { toast('Gmail লগইন চালু করতে Firebase apiKey বসাতে হবে'); return; }
     if (window.AndroidBridge) {
       window.__nativeCb = function(tk){
@@ -6401,6 +6446,22 @@ document.addEventListener('click',function(e){
   try{if(window.RG){if(RG.syncStatus)RG.syncStatus(true);if(RG.userOrdersSync)RG.userOrdersSync()}}catch(x){}
   setTimeout(function(){b.classList.remove('rf');if(window.renderOrders)window.renderOrders()},1500);
 },true);
+</script>
+<script>
+// Gmail লগইন সফল হলেই হোম পেজে যাবে
+(function(){
+  function goHome(){
+    if(!window.RG_USER) return;
+    var t=0;
+    try{ t=+sessionStorage.getItem('rgGoHome')||0; sessionStorage.removeItem('rgGoHome'); }catch(e){}
+    if(!t || Date.now()-t>600000) return;
+    document.documentElement.classList.remove('rg-gate');
+    if(location.hash && location.hash!=='#') location.hash='';
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('rg-auth',goHome);
+  goHome();
+})();
 </script>
 </body>
 </html>
