@@ -2212,7 +2212,8 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
     function load(){
       if(busy)return;busy=true;ref.classList.add('spin');
       get('recent.json?orderBy=%22at%22&limitToLast=5').then(function(d){
-        var a=Object.keys(d||{}).map(function(k){return d[k]}).sort(function(x,y){return y.at-x.at});
+        var mine={},me=window.RG_USER;try{(JSON.parse(localStorage.getItem(window.rgOrdKey())||'[]')||[]).forEach(function(x){mine[x.id]=1})}catch(e){}
+        var a=Object.keys(d||{}).map(function(k){var o=d[k];if(!o.photo&&mine[k]&&me&&me.avatar)o.photo=me.avatar;return o}).sort(function(x,y){return y.at-x.at});
         list.textContent='';
         if(!a.length)list.appendChild(el('div','ro-e','এখনো কোনো অর্ডার নেই'));
         a.forEach(function(o){
@@ -2760,11 +2761,12 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
       o.userUid=u.uid;o.userEmail=u.email||'';o.userName=u.name||'';
       patchLocal(o.id,function(x){x.userUid=o.userUid;x.userEmail=o.userEmail;x.userName=o.userName;return true});
     }
+    if(u&&u.uid&&u.avatar&&o.userUid===u.uid&&!o.userPhoto)o.userPhoto=u.avatar;
     var c={};Object.keys(o).forEach(function(k){if(k!=='synced')c[k]=o[k]});
     RG.fb('PUT','orders/'+encodeURIComponent(o.id),c).then(function(){
       if(c.userUid)RG.fb('PUT','userOrders/'+encodeURIComponent(c.userUid)+'/'+encodeURIComponent(o.id),true).catch(function(){});
       patchLocal(o.id,function(x){if(x.synced)return false;x.synced=1;return true});
-      if(c.userUid)RG.fb('PUT','recent/'+encodeURIComponent(o.id),{name:c.userName,photo:(u&&u.avatar)||'',package:c.package,price:c.price,status:'Pending',at:{'.sv':'timestamp'}}).catch(function(){});
+      if(c.userUid)RG.fb('PUT','recent/'+encodeURIComponent(o.id),{name:c.userName,photo:c.userPhoto||(u&&u.avatar)||'',package:c.package,price:c.price,status:'Pending',at:{'.sv':'timestamp'}}).catch(function(){});
     }).catch(function(){});
   };
   /* লগইন করা Gmail-এর সব অর্ডার: পুরোনো (অ্যাকাউন্টহীন) অর্ডার একবার এই Gmail-এ যুক্ত হবে + সার্ভার থেকে অন্য ডিভাইসের অর্ডারও আসবে */
@@ -5238,7 +5240,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       if(a!=='del')walletSync(S.orders[i],a);
       var rp='recent/'+enc(id);
       if(a==='del'||a==='Cancelled')afb('DELETE',rp).catch(function(){});
-      else if(_o.userName)afb('PATCH',rp,{name:_o.userName,package:_o.package,price:_o.price,status:a,at:{'.sv':'timestamp'}}).catch(function(){});
+      else if(_o.userName){var rb={name:_o.userName,package:_o.package,price:_o.price,status:a,at:{'.sv':'timestamp'}};if(_o.userPhoto)rb.photo=_o.userPhoto;afb('PATCH',rp,rb).catch(function(){});}
       if(rd)S.orders[i].fields=rd;
       if(a==='del'){S.orders.splice(i,1);toast('অর্ডার মুছে গেছে')}
       else{S.orders[i].status=a;S.orders[i].updatedDate=ds;S.orders[i].updatedTime=ts;if(hasNote){if(nv)S.orders[i].note=nv;else delete S.orders[i].note;if(S.draft)delete S.draft[id]}toast('Order #'+id+' → '+a)}
