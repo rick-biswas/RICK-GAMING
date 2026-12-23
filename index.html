@@ -718,19 +718,7 @@ html,body{touch-action:pan-y pinch-zoom}
 .cd-empty .cd-order{display:inline-flex;align-items:center;justify-content:center;margin-top:22px;padding:14px 34px;border-radius:99px;background:var(--g);color:#fff;font-size:17px;font-weight:700;letter-spacing:.3px;box-shadow:0 10px 22px -10px rgba(37,99,235,.85)}
 .cd-empty .cd-order:active{transform:scale(.97)}
 #ctView{padding-left:10px;padding-right:10px;padding-bottom:130px}
-.ct-hero{position:relative;margin-top:16px;padding:30px 20px 26px;border-radius:30px;text-align:center;color:#fff;overflow:hidden;background:linear-gradient(135deg,#60a5fa 0%,#2563eb 52%,#1e3a8a 100%);box-shadow:0 22px 44px -22px rgba(37,99,235,.8)}
-.ct-hero:before,.ct-hero:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.12)}
-.ct-hero:before{width:190px;height:190px;right:-60px;top:-90px}
-.ct-hero:after{width:130px;height:130px;left:-45px;bottom:-75px;background:rgba(255,255,255,.09)}
-.ct-hi{position:relative;z-index:1;width:76px;height:76px;margin:0 auto;border-radius:24px;display:grid;place-items:center;font-size:38px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);animation:ctFloat 3.2s ease-in-out infinite}
-.ct-hi svg{stroke-width:1.7}
-.ct-hi img{display:none;width:100%;height:100%;object-fit:contain;border-radius:inherit}
-.ct-hi.has-img{width:96px;height:96px;padding:6px;border-radius:28px;animation:ctSway 3.6s ease-in-out infinite}
-.ct-hi.has-img svg{display:none}
-.ct-hi.has-img img{display:block;border-radius:22px}
 @keyframes ctSway{0%,100%{transform:translateY(0) rotate(-2deg);box-shadow:0 0 0 0 rgba(255,255,255,.35)}50%{transform:translateY(-7px) rotate(2deg);box-shadow:0 0 0 10px rgba(255,255,255,0),0 14px 22px -10px rgba(8,20,70,.55)}}
-.ct-hero h1{position:relative;z-index:1;margin-top:16px;font-size:27px;font-weight:800;letter-spacing:-.6px}
-.ct-hero p{position:relative;z-index:1;margin-top:6px;font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.88)}
 .ct-live{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);font-size:12.5px;font-weight:700}
 .ct-live i{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:ctPulse 1.8s infinite}
 .ct-sec{margin:22px 4px 0;font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mu)}
@@ -1410,6 +1398,20 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
 <style>
 .notes .note .ni,.notes .note .ni.has-img{width:62px;height:62px;border-radius:18px;overflow:hidden;padding:0}
 .notes .note .ni img{width:100%;height:100%;object-fit:cover;border-radius:0;filter:none}
+</style>
+<style>
+.notes .note{position:relative}
+.note .nt-h{display:flex;align-items:center;min-height:44px;padding-right:52px;color:#43a84a}
+.note .nt-h b{color:#0c1230;flex:none}
+.note .nt-h .ro-track{margin-left:12px}
+</style>
+<style>
+.nsl{width:100%;aspect-ratio:2/1;margin-top:6px;overflow:hidden;border-radius:12px;background:#e9efff}
+.nsl-t{display:flex;height:100%;transition:transform .5s ease}
+.nsl-s{position:relative;flex:0 0 100%;height:100%;display:grid;place-items:center;color:#64708a;font-size:12px}
+.nsl-s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nsl-s.ok span{display:none}
+.note>div{min-width:0;flex:1}
 </style>
 </head>
 <body>
@@ -2199,7 +2201,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
     </div>
     <div class="notes">
       <div class="note"><!-- নোটিশের লোগো: index.html-এর পাশে notice.png রাখুন। ছবি বদলাতে একই নামে নতুন ছবি আপলোড করুন -->
-      <span class="ni has-img"><img src="notice.png" alt="" onerror="this.parentNode.classList.remove('has-img');this.outerHTML='&lt;svg class=&quot;i&quot;&gt;&lt;use href=&quot;#info&quot;/&gt;&lt;/svg&gt;'"></span><div><b>নোটিশ:</b><p>যেকোনো অর্ডার-সংক্রান্ত সমস্যার জন্য <a href="https://wa.me/8801620576948" target="_blank" rel="noopener noreferrer" data-link="whatsapp" style="color:inherit;font-weight:700;text-decoration:none">WhatsApp</a>-এ অর্ডারের স্ক্রিনশট এবং পেমেন্টের ট্রানজেকশন আইডি লিখে মেসেজ দিন।</p></div></div>
+      <span class="ni has-img"><img src="notice.png" alt="" onerror="this.parentNode.classList.remove('has-img');this.outerHTML='&lt;svg class=&quot;i&quot;&gt;&lt;use href=&quot;#info&quot;/&gt;&lt;/svg&gt;'"></span><div><b>নোটিশ:</b><div class="nsl"><div class="nsl-t"><div class="nsl-s"><span>notice1.png</span><img src="notice1.png" alt="নোটিশ 1" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice1.jpg'}else this.remove()"></div><div class="nsl-s"><span>notice2.png</span><img src="notice2.png" alt="নোটিশ 2" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice2.jpg'}else this.remove()"></div><div class="nsl-s"><span>notice3.png</span><img src="notice3.png" alt="নোটিশ 3" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice3.jpg'}else this.remove()"></div></div></div></div></div>
     <section id="roBox" aria-label="Recent Orders">
   <style>
   #roBox{margin:0;border:1px solid #e5e8ef;border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,60,.06);color:#0b1030}
@@ -6344,6 +6346,23 @@ window.rgSoftRefresh=function(){
     };
     f.click();
   };
+})();
+</script>
+<script>
+(function(){
+  /* নোটিশে Recent Orders-এর মতো চলন্ত লাইন আর রিফ্রেশ বাটন */
+  var note=document.querySelector('.notes .note'),track=document.querySelector('#roBox .ro-track');
+  var t=note&&note.querySelector('b');if(!t||!track)return;
+  var h=document.createElement('div');h.className='nt-h';
+  t.parentNode.insertBefore(h,t);h.appendChild(t);h.appendChild(track.cloneNode(true));
+})();
+</script>
+<script>
+(function(){
+  /* নোটিশের ৩টি ছবি: প্রতি ৪ সেকেন্ডে নিজে নিজে সরে */
+  var t=document.querySelector('.nsl-t');if(!t)return;
+  var i=0;
+  setInterval(function(){if(document.hidden)return;i=(i+1)%t.children.length;t.style.transform='translateX(-'+i*100+'%)'},4000);
 })();
 </script>
 </body>
