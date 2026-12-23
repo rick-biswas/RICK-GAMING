@@ -324,7 +324,7 @@ footer{margin-top:34px}
 .brand{display:flex;align-items:center;gap:14px}
 .brand b{display:block;font-size:17px;font-weight:800}
 .brand span{display:block;margin-top:2px;font-size:13px;color:var(--mu)}
-.notes{display:grid;gap:10px;margin-top:22px}
+.notes{display:grid;gap:14px;margin-top:14px}
 .note{display:flex;gap:12px;padding:14px;border-radius:18px;background:#fff;border:1px solid var(--bd)}
 .note .ni{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:#e8f0ff;color:var(--v);flex-shrink:0}
 .note .ni.has-img{width:52px;height:52px;background:none;border-radius:0}
@@ -724,6 +724,11 @@ html,body{touch-action:pan-y pinch-zoom}
 .ct-hero:after{width:130px;height:130px;left:-45px;bottom:-75px;background:rgba(255,255,255,.09)}
 .ct-hi{position:relative;z-index:1;width:76px;height:76px;margin:0 auto;border-radius:24px;display:grid;place-items:center;font-size:38px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);animation:ctFloat 3.2s ease-in-out infinite}
 .ct-hi svg{stroke-width:1.7}
+.ct-hi img{display:none;width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.ct-hi.has-img{width:96px;height:96px;padding:6px;border-radius:28px;animation:ctSway 3.6s ease-in-out infinite}
+.ct-hi.has-img svg{display:none}
+.ct-hi.has-img img{display:block;border-radius:22px}
+@keyframes ctSway{0%,100%{transform:translateY(0) rotate(-2deg);box-shadow:0 0 0 0 rgba(255,255,255,.35)}50%{transform:translateY(-7px) rotate(2deg);box-shadow:0 0 0 10px rgba(255,255,255,0),0 14px 22px -10px rgba(8,20,70,.55)}}
 .ct-hero h1{position:relative;z-index:1;margin-top:16px;font-size:27px;font-weight:800;letter-spacing:-.6px}
 .ct-hero p{position:relative;z-index:1;margin-top:6px;font-size:13.5px;line-height:1.7;color:rgba(255,255,255,.88)}
 .ct-live{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);font-size:12.5px;font-weight:700}
@@ -949,6 +954,7 @@ html.rg-gate #lgGate{display:flex}
 .lg-nav a,.lg-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;background:none;color:#4b5563;font-size:12.5px;font-weight:600;white-space:nowrap}
 .lg-nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lg-about{margin:22px 4px 8px;padding-top:20px;border-top:1px solid #e1e8f5;text-align:left}
+#lgGate .lg-nm{font-weight:inherit;white-space:nowrap}
 .lg-brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .lg-brand img{height:52px;width:auto;max-width:45%;object-fit:contain;flex:none}
 .lg-brand b{font-size:23px;font-weight:850;color:#0b1030;min-width:0;overflow-wrap:anywhere}
@@ -2073,7 +2079,8 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
 <!-- CONTACT US PAGE -->
 <main class="wrap" id="ctView" hidden>
   <section class="ct-hero">
-    <div class="ct-hi"><svg class="i"><use href="#head"/></svg></div>
+    <!-- Contact Us-এর লোগো: index.html-এর পাশে contact.png রাখুন (না থাকলে হেডফোন আইকন দেখাবে) -->
+    <div class="ct-hi"><svg class="i"><use href="#head"/></svg><img src="contact.png" alt="" decoding="async" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></div>
     <h1>Contact Us</h1>
     <p>যেকোনো সমস্যা বা প্রশ্নে আমাদের সাথে যোগাযোগ করুন।<br>আমরা সবসময় আপনার পাশে আছি।</p>
     <span class="ct-live"><i></i>সকাল ৮টা থেকে রাত ১২টা সাপোর্ট চালু</span>
@@ -2184,7 +2191,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
       <span class="ni has-img"><img src="notice.png" alt="" onerror="this.parentNode.classList.remove('has-img');this.outerHTML='&lt;svg class=&quot;i&quot;&gt;&lt;use href=&quot;#info&quot;/&gt;&lt;/svg&gt;'"></span><div><b>নোটিশ:</b><p>যেকোনো অর্ডার-সংক্রান্ত সমস্যার জন্য <a href="https://wa.me/8801620576948" target="_blank" rel="noopener noreferrer" data-link="whatsapp" style="color:inherit;font-weight:700;text-decoration:none">WhatsApp</a>-এ অর্ডারের স্ক্রিনশট এবং পেমেন্টের ট্রানজেকশন আইডি লিখে মেসেজ দিন।</p></div></div>
     <section id="roBox" aria-label="Recent Orders">
   <style>
-  #roBox{margin:14px 0 0;border:1px solid #e5e8ef;border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,60,.06);color:#0b1030}
+  #roBox{margin:0;border:1px solid #e5e8ef;border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,60,.06);color:#0b1030}
   #roBox .ro-h{display:flex;align-items:center;gap:14px;padding:18px;background:linear-gradient(100deg,#fdeef2,#fff 55%);border-bottom:1px solid #e9ebf0}
   #roIcon{width:62px;height:62px;flex:none;border-radius:18px;background:#fce7ec;color:#e8335c;display:grid;place-items:center;overflow:hidden;border:0;padding:0}
   #roIcon img{width:100%;height:100%;object-fit:cover}
@@ -2336,7 +2343,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
         <div class="lg-brand"><img src="Main logo.jpg" alt="" data-site-logo loading="lazy" decoding="async"><b><span data-site-name>RICK-GAMING</span></b></div>
         <h2>Games TopUp<br>Fast, Safe &amp; Reliable Game Top-Up</h2>
         <h3>নোটিশ:</h3>
-        <p>ফ্রি ফায়ার ডায়মন্ড কিনুন এখন <span data-site-name>RICK-GAMING</span> থেকে — দ্রুত, সহজ এবং নিরাপদে!<br><span data-site-name>RICK-GAMING</span> থেকে আপনি সরাসরি ডায়মন্ড কিনতে পারবেন bKash, Nagad পেমেন্টের মাধ্যমে।<br>ধন্যবাদ<br>Team~<span data-site-name>RICK-GAMING</span></p>
+        <p>ফ্রি ফায়ার ডায়মন্ড কিনুন এখন <b class="lg-nm">RICK GAMING TOP UP</b> থেকে — দ্রুত, সহজ এবং <span style="white-space:nowrap">নিরাপদে !</span><br><b class="lg-nm">RICK GAMING TOP UP</b> থেকে আপনি সরাসরি ডায়মন্ড কিনতে পারবেন bKash, Nagad পেমেন্টের মাধ্যমে। <span style="white-space:nowrap">ধন্যবাদ !</span><br>Team~<b class="lg-nm">RICK GAMING TOP UP</b></p>
       </div>
     </div>
   </div>
