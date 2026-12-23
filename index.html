@@ -1417,6 +1417,29 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
 .notes .note{display:block;padding:0;overflow:hidden}
 .note .nsl{margin:0;border-radius:0;width:100%}
 </style>
+<style>
+#ctView .ct-hero{position:relative;overflow:hidden;margin-top:16px;padding:24px 20px 24px;text-align:center;color:#fff;border-radius:30px;background:linear-gradient(145deg,#6a9bf0 0%,#3661df 55%,#263d92 100%);box-shadow:0 16px 32px rgba(54,97,223,.28)}
+.ct-hero::before,.ct-hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.09)}
+.ct-hero::before{width:140px;height:140px;top:-44px;right:-42px}
+.ct-hero::after{width:136px;height:136px;bottom:-78px;left:-50px}
+.ct-hero>*{position:relative;z-index:1}
+.ct-hi{width:74px;height:74px;margin:0 auto;display:grid;place-items:center;overflow:hidden;border-radius:24px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}
+.ct-hi svg{width:36px;height:36px}
+.ct-hi img{display:block;width:100%;height:100%;object-fit:cover}
+.ct-hi.has-img svg{display:none}
+.ct-hero h1{margin:28px 0 8px;font-size:27px;line-height:1.3;color:#fff}
+.ct-hero p{margin:0;font-size:14.5px;line-height:1.55;color:rgba(255,255,255,.93)}
+.ct-hero .ct-live{color:#fff;font-weight:600}
+</style>
+<style>
+#ctView .ct-hi{animation:ctHiMove 2.4s ease-in-out infinite}
+@keyframes ctHiMove{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-7px) rotate(-6deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-7px) rotate(6deg)}}
+</style>
+<style>
+.or-dates .or-dt:nth-child(2) .di{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.or-dates .or-dt:nth-child(2) .di.rf{animation:orRf .7s linear infinite}
+@keyframes orRf{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
 
@@ -6368,6 +6391,16 @@ window.rgSoftRefresh=function(){
   var i=0;
   setInterval(function(){if(document.hidden)return;i=(i+1)%t.children.length;t.style.transform='translateX(-'+i*100+'%)'},4000);
 })();
+</script>
+<script>
+/* My Orders: Updated-er icon-e chap dile order-er status refresh hobe */
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.or-dates .or-dt:nth-child(2) .di');
+  if(!b||b.classList.contains('rf'))return;
+  b.classList.add('rf');
+  try{if(window.RG){if(RG.syncStatus)RG.syncStatus(true);if(RG.userOrdersSync)RG.userOrdersSync()}}catch(x){}
+  setTimeout(function(){b.classList.remove('rf');if(window.renderOrders)window.renderOrders()},1500);
+},true);
 </script>
 </body>
 </html>
