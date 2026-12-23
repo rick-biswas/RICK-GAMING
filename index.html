@@ -327,6 +327,8 @@ footer{margin-top:34px}
 .notes{display:grid;gap:10px;margin-top:22px}
 .note{display:flex;gap:12px;padding:14px;border-radius:18px;background:#fff;border:1px solid var(--bd)}
 .note .ni{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:#e8f0ff;color:var(--v);flex-shrink:0}
+.note .ni.has-img{width:52px;height:52px;background:none;border-radius:0}
+.note .ni img{display:block;width:100%;height:100%;object-fit:contain;border-radius:25%;filter:drop-shadow(0 5px 8px rgba(225,29,72,.35))}
 .note b{font-size:14px}
 .note p{margin-top:3px;font-size:13.5px;line-height:1.8;color:var(--mu)}
 .warn2{background:#fff8eb;border-color:#fde7b8}
@@ -946,6 +948,13 @@ html.rg-gate #lgGate{display:flex}
 .lg-nav{position:relative;z-index:3;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(68px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border:1px solid #e1e8f5;border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 26px -18px rgba(20,40,90,.35)}
 .lg-nav a,.lg-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;background:none;color:#4b5563;font-size:12.5px;font-weight:600;white-space:nowrap}
 .lg-nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lg-about{margin:22px 4px 8px;padding-top:20px;border-top:1px solid #e1e8f5;text-align:left}
+.lg-brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.lg-brand img{height:52px;width:auto;max-width:45%;object-fit:contain;flex:none}
+.lg-brand b{font-size:23px;font-weight:850;color:#0b1030;min-width:0;overflow-wrap:anywhere}
+#lgGate .lg-about h2{margin:0 0 14px;font-size:16px;line-height:1.6;color:#374151}
+#lgGate .lg-about h3{margin:0 0 4px;font-size:17px;color:#64708a}
+#lgGate .lg-about p{margin:0;font-size:15px;line-height:1.85;color:#64708a}
 .lg-wait-box{display:none;position:absolute;inset:0;z-index:5;align-items:flex-start;justify-content:center;padding-top:calc(68px + env(safe-area-inset-top,0px) + 14px);background:#f8fbff;font-size:15px;color:#0f172a}
 #lgGate.lg-wait .lg-wait-box{display:flex}
 @media(max-width:350px){.lg-h1{font-size:33px}.lg-art{width:112px}.lg-sub{max-width:190px}}
@@ -2171,7 +2180,8 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
       </div>
     </div>
     <div class="notes">
-      <div class="note"><span class="ni"><svg class="i"><use href="#info"/></svg></span><div><b>নোটিশ:</b><p>যেকোনো অর্ডার-সংক্রান্ত সমস্যার জন্য <a href="https://wa.me/8801620576948" target="_blank" rel="noopener noreferrer" data-link="whatsapp" style="color:inherit;font-weight:700;text-decoration:none">WhatsApp</a>-এ অর্ডারের স্ক্রিনশট এবং পেমেন্টের ট্রানজেকশন আইডি লিখে মেসেজ দিন।</p></div></div>
+      <div class="note"><!-- নোটিশের লোগো: index.html-এর পাশে notice.png রাখুন। ছবি বদলাতে একই নামে নতুন ছবি আপলোড করুন -->
+      <span class="ni has-img"><img src="notice.png" alt="" onerror="this.parentNode.classList.remove('has-img');this.outerHTML='&lt;svg class=&quot;i&quot;&gt;&lt;use href=&quot;#info&quot;/&gt;&lt;/svg&gt;'"></span><div><b>নোটিশ:</b><p>যেকোনো অর্ডার-সংক্রান্ত সমস্যার জন্য <a href="https://wa.me/8801620576948" target="_blank" rel="noopener noreferrer" data-link="whatsapp" style="color:inherit;font-weight:700;text-decoration:none">WhatsApp</a>-এ অর্ডারের স্ক্রিনশট এবং পেমেন্টের ট্রানজেকশন আইডি লিখে মেসেজ দিন।</p></div></div>
     <section id="roBox" aria-label="Recent Orders">
   <style>
   #roBox{margin:14px 0 0;border:1px solid #e5e8ef;border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,60,.06);color:#0b1030}
@@ -2179,7 +2189,14 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
   #roIcon{width:62px;height:62px;flex:none;border-radius:18px;background:#fce7ec;color:#e8335c;display:grid;place-items:center;overflow:hidden;border:0;padding:0}
   #roIcon img{width:100%;height:100%;object-fit:cover}
   #roBox h3{margin:0;font-size:20px}
-  #roBox .ro-live{color:#43a84a;font-weight:700;font-size:14px}
+  #roBox .ro-tx{flex:1;min-width:0}
+  #roBox .ro-live{display:flex;align-items:center;color:#43a84a;font-weight:700;font-size:14px}
+  .ro-dot{position:relative;width:11px;height:11px;margin:0 9px 0 2px;border-radius:50%;background:#43a84a;flex:none}
+  .ro-dot:after{content:'';position:absolute;inset:0;border-radius:50%;background:#43a84a;opacity:0;animation:roPing 2s ease-out infinite}
+  @keyframes roPing{0%{transform:scale(1);opacity:.4}60%,100%{transform:scale(3);opacity:0}}
+  .ro-track{position:relative;flex:1;height:18px;margin-left:8px;overflow:hidden}
+  .ro-ecg{display:block;width:100%;height:18px;animation:roRun 2.4s linear infinite}
+  @keyframes roRun{0%{-webkit-clip-path:inset(0 100% 0 0);clip-path:inset(0 100% 0 0)}80%,100%{-webkit-clip-path:inset(0 0 0 0);clip-path:inset(0 0 0 0)}}
   #roRef{margin-left:auto;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid #e5e8ef;background:#fff;color:#64708a;display:grid;place-items:center;cursor:pointer}
   #roRef.spin svg{animation:roSpin .7s linear infinite}
   @keyframes roSpin{to{transform:rotate(360deg)}}
@@ -2197,7 +2214,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
   </style>
   <div class="ro-h">
     <button type="button" id="roIcon" aria-label="আইকন"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2M9 14l2 2 4-4"/></svg></button>
-    <div><h3>Recent Orders</h3><span class="ro-live">● Live</span></div>
+    <div class="ro-tx"><h3>Recent Orders</h3><span class="ro-live"><i class="ro-dot"></i>Live<span class="ro-track" aria-hidden="true"><svg class="ro-ecg" viewBox="0 0 170 18" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" d="M1 10H8 L11 13 L16 4 L20 14 L24 8 H28 L31 13 L36 4 L40 14 L44 8 H48 L51 13 L56 4 L60 14 L64 8 H68 L71 13 L76 4 L80 14 L84 8 H88 L91 13 L96 4 L100 14 L104 8 H108 L111 13 L116 4 L120 14 L124 8 H128 L131 13 L136 4 L140 14 L144 8 H148 H169"/></svg></span></span></div>
     <button type="button" id="roRef" aria-label="রিফ্রেশ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg></button>
   </div>
   <div id="roList"></div>
@@ -2271,7 +2288,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
   <span class="lg-bg a"></span><span class="lg-bg b"></span>
   <div class="lg-top">
     <img class="lg-logo" src="Main logo.jpg" alt="RICK-GAMING" data-site-logo loading="lazy" decoding="async">
-    <button type="button" class="lg-login" data-lg-login>Login</button>
+    <button type="button" class="lg-login" id="lgHeadLogin">Login</button>
   </div>
   <div class="lg-scroll">
     <div class="lg-in">
@@ -2314,6 +2331,13 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
         </div>
       </div>
       <p class="lg-foot">Secure login · Stay connected with <span data-site-name>RICK-GAMING</span></p>
+      <!-- সাইট পরিচিতি ও নোটিশ -->
+      <div class="lg-about">
+        <div class="lg-brand"><img src="Main logo.jpg" alt="" data-site-logo loading="lazy" decoding="async"><b><span data-site-name>RICK-GAMING</span></b></div>
+        <h2>Games TopUp<br>Fast, Safe &amp; Reliable Game Top-Up</h2>
+        <h3>নোটিশ:</h3>
+        <p>ফ্রি ফায়ার ডায়মন্ড কিনুন এখন <span data-site-name>RICK-GAMING</span> থেকে — দ্রুত, সহজ এবং নিরাপদে!<br><span data-site-name>RICK-GAMING</span> থেকে আপনি সরাসরি ডায়মন্ড কিনতে পারবেন bKash, Nagad পেমেন্টের মাধ্যমে।<br>ধন্যবাদ<br>Team~<span data-site-name>RICK-GAMING</span></p>
+      </div>
     </div>
   </div>
   <div class="lg-nav">
@@ -6071,6 +6095,9 @@ setInterval(fetchFreshAccountConfig, 15000);
     setTimeout(function(){busy(false);ss(PEND,null)},4000);
   }
   [].forEach.call(gate.querySelectorAll('[data-lg-login]'),function(b){b.addEventListener('click',login)});
+  /* ওপরের Login বোতাম: Google খুলবে না, Welcome Back পেজেই থাকবে */
+  var lt=document.getElementById('lgHeadLogin');
+  if(lt) lt.addEventListener('click',function(){var sc=gate.querySelector('.lg-scroll'); if(sc) sc.scrollTo({top:0,behavior:'smooth'})});
   var home=document.getElementById('lgHome');
   if(home) home.addEventListener('click',function(){root.classList.remove('rg-gate'); window.scrollTo(0,0); window.dispatchEvent(new Event('rg-gnav'))});
   var hdl=document.getElementById('hdLogin');
