@@ -1413,6 +1413,10 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
 .nsl-s.ok span{display:none}
 .note>div{min-width:0;flex:1}
 </style>
+<style>
+.notes .note{display:block;padding:0;overflow:hidden}
+.note .nsl{margin:0;border-radius:0;width:100%}
+</style>
 </head>
 <body>
 
@@ -2201,7 +2205,7 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
     </div>
     <div class="notes">
       <div class="note"><!-- নোটিশের লোগো: index.html-এর পাশে notice.png রাখুন। ছবি বদলাতে একই নামে নতুন ছবি আপলোড করুন -->
-      <span class="ni has-img"><img src="notice.png" alt="" onerror="this.parentNode.classList.remove('has-img');this.outerHTML='&lt;svg class=&quot;i&quot;&gt;&lt;use href=&quot;#info&quot;/&gt;&lt;/svg&gt;'"></span><div><b>নোটিশ:</b><div class="nsl"><div class="nsl-t"><div class="nsl-s"><span>notice1.png</span><img src="notice1.png" alt="নোটিশ 1" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice1.jpg'}else this.remove()"></div><div class="nsl-s"><span>notice2.png</span><img src="notice2.png" alt="নোটিশ 2" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice2.jpg'}else this.remove()"></div><div class="nsl-s"><span>notice3.png</span><img src="notice3.png" alt="নোটিশ 3" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice3.jpg'}else this.remove()"></div></div></div></div></div>
+      <div class="nsl"><div class="nsl-t"><div class="nsl-s"><span>notice1.png</span><img src="notice1.png" alt="নোটিশ 1" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice1.jpg'}else this.remove()"></div><div class="nsl-s"><span>notice2.png</span><img src="notice2.png" alt="নোটিশ 2" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice2.jpg'}else this.remove()"></div><div class="nsl-s"><span>notice3.png</span><img src="notice3.png" alt="নোটিশ 3" onload="this.parentNode.classList.add('ok')" onerror="if(!this.dataset.j){this.dataset.j=1;this.src='notice3.jpg'}else this.remove()"></div></div></div></div>
     <section id="roBox" aria-label="Recent Orders">
   <style>
   #roBox{margin:0;border:1px solid #e5e8ef;border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,60,.06);color:#0b1030}
