@@ -4197,7 +4197,7 @@ setInterval(fetchFreshAccountConfig, 15000);
      ৩) একই UID আবার চেক করলে সাথে সাথে রেজাল্ট (১০ মিনিট ক্যাশ)
      ৪) নেট/সার্ভার ফেল করলে নিজে থেকে আবার চেষ্টা করে */
   var PL_TTL=10*60*1000, PL_MEM={}, PL_FLY={};
-  function warmApi(){ try{ fetch(API_URL.split('/api/')[0]+'/',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
+  function warmApi(){ try{ fetch(API_URL.split('/api/')[0]+'/health',{mode:'no-cors',cache:'no-store'}).catch(function(){}); }catch(e){} }
   warmApi();
   setInterval(function(){ if(!document.hidden) warmApi(); },9*60*1000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) warmApi(); });
@@ -4214,13 +4214,13 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
   function plAttempt(uid,n){
     var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
-    var tm=setTimeout(function(){ if(ctrl) ctrl.abort(); },n===0?45000:25000);
+    var tm=setTimeout(function(){ if(ctrl) ctrl.abort(); },n===0?70000:25000);
     return fetch(API_URL+encodeURIComponent(uid),{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
-      .then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+      .then(function(r){ if(r.status===404) return {}; if(!r.ok){ var er=new Error('http'); er.status=r.status; throw er; } return r.json(); })
       .then(function(d){ clearTimeout(tm); return d; },function(e){
         clearTimeout(tm);
         if(n>=2) throw e;
-        return new Promise(function(ok){ setTimeout(ok,700); }).then(function(){ return plAttempt(uid,n+1); });
+        return new Promise(function(ok){ setTimeout(ok,e&&e.status===429?3000:700); }).then(function(){ return plAttempt(uid,n+1); });
       });
   }
   function getPlayer(uid){
@@ -4254,7 +4254,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   }
   function pickName(d){
     if(!d) return '';
-    var n=d.name || (d.player&&d.player.name) || (d.raw&&d.raw.name) || '';
+    var n=d.name || d.nickname || (d.player&&(d.player.name||d.player.nickname)) || (d.raw&&(d.raw.name||d.raw.nickname)) || '';
     n=String(n||'').trim();
     return (n && n!=='None' && n!=='null') ? n : '';
   }
@@ -4422,6 +4422,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       if(ids[0]==='ucChk') showLoading(box);
       var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
       var to=setTimeout(function(){ if(ctrl) ctrl.abort(); },TIMEOUT_MS);
+      var sec=0, tick=setInterval(function(){ if(my!==token){ clearInterval(tick); return; } sec++; if(sec>=5) btn.textContent='সার্ভার চালু হচ্ছে, অপেক্ষা করুন... '+sec+'s'; },1000);
       getPlayer(uid)
         .then(function(d){
           if(my!==token) return;
@@ -4434,7 +4435,7 @@ setInterval(fetchFreshAccountConfig, 15000);
           show(box,'err',isUc?NODATA:'নাম চেক করা যায়নি, আবার চেষ্টা করুন','warn'); clearDetail(box);
         })
         .then(function(){
-          clearTimeout(to);
+          clearTimeout(to); clearInterval(tick);
           if(my===token){ btn.disabled=false; btn.textContent=LBL; }
         });
     };
