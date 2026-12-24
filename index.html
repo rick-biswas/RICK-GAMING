@@ -1409,7 +1409,8 @@ document.documentElement.classList.add('rg-wait');setTimeout(function(){document
 .nsl{width:100%;aspect-ratio:2/1;margin-top:6px;overflow:hidden;border-radius:12px;background:#e9efff}
 .nsl-t{display:flex;height:100%;transition:transform .5s ease}
 .nsl-s{position:relative;flex:0 0 100%;height:100%;display:grid;place-items:center;color:#64708a;font-size:12px}
-.nsl-s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nsl-s img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.nsl{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .nsl-s.ok span{display:none}
 .note>div{min-width:0;flex:1}
 </style>
@@ -6431,10 +6432,35 @@ window.rgSoftRefresh=function(){
 </script>
 <script>
 (function(){
-  /* নোটিশের ৩টি ছবি: প্রতি ৪ সেকেন্ডে নিজে নিজে সরে */
+  /* নোটিশের ৩টি ছবি: ৪ সেকেন্ড পরপর সরে, চেপে ধরলে থামে, পাশে ঠেলা দিলে সরে */
   var t=document.querySelector('.nsl-t');if(!t)return;
-  var i=0;
-  setInterval(function(){if(document.hidden)return;i=(i+1)%t.children.length;t.style.transform='translateX(-'+i*100+'%)'},4000);
+  var box=t.parentNode,x=null,y=0,timer,busy=false;
+  function go(d){
+    if(busy||t.children.length<2)return;busy=true;
+    if(d<0){t.style.transition='none';t.insertBefore(t.lastElementChild,t.firstElementChild);t.style.transform='translateX(-100%)';t.offsetWidth}
+    t.style.transition='transform .6s ease';t.style.transform=d<0?'translateX(0)':'translateX(-100%)';
+    setTimeout(function(){
+      if(d>0){t.style.transition='none';t.appendChild(t.firstElementChild);t.style.transform='translateX(0)'}
+      busy=false;
+    },650);
+  }
+  function stop(){clearInterval(timer)}
+  function play(){stop();timer=setInterval(function(){if(!document.hidden)go(1)},4000)}
+  function down(px,py){x=px;y=py;stop()}
+  function up(px,py){
+    if(x===null)return;
+    var dx=px-x,dy=py-y;x=null;
+    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))go(dx<0?1:-1);
+    play();
+  }
+  function cancel(){if(x!==null){x=null;play()}}
+  box.addEventListener('touchstart',function(e){down(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  box.addEventListener('touchend',function(e){e.preventDefault();up(e.changedTouches[0].clientX,e.changedTouches[0].clientY)});
+  box.addEventListener('touchcancel',cancel,{passive:true});
+  box.addEventListener('mousedown',function(e){if(e.button===0){e.preventDefault();down(e.clientX,e.clientY)}});
+  window.addEventListener('mouseup',function(e){up(e.clientX,e.clientY)});
+  box.addEventListener('contextmenu',function(e){e.preventDefault()});
+  play();
 })();
 </script>
 <script>
