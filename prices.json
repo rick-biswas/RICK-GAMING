@@ -4,7 +4,8 @@
     "600 FF LIKE- 3 দিন এ পাবেন": 95,
     "1400 FF LIKE- 7 দিন এ পাবেন": 200,
     "3000 FF LIKE- 15 দিন এ পাবেন": 400,
-    "6000 FF LIKE- 30 দিন এ পাবেন": 700
+    "6000 FF LIKE- 30 দিন এ পাবেন": 700,
+    "12000 FF LIKE- 30 দিন এ পাবেন": 1580
   },
   "UID TOPUP": {
     "1X WEEKLY": 158,
@@ -78,13 +79,14 @@
     "Full Level Up (1270 Diamond)": 448
   },
   "FF TOP UP EVENT": {
-    "100 Diamonds": 75,
-    "315 Diamonds": 230,
-    "505 Diamonds": 350,
-    "725 Diamonds": 490,
-    "1015 Diamonds": 690,
-    "1505 Diamonds": 1060,
-    "2015 Diamonds": 1350
+    "100 Diamond": 75,
+    "315 Diamond": 230,
+    "505 Diamond": 350,
+    "725 Diamond": 490,
+    "1015 Diamond": 690,
+    "1505 Diamond": 1060,
+    "2015 Diamond": 1350,
+    "2530 Diamond": 1610
   },
   "INDONESIA": {
     "50 Diamond (Indo)": 65,
