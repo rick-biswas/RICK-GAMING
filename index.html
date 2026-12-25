@@ -705,7 +705,10 @@ html,body{touch-action:pan-y pinch-zoom}
 @media (prefers-reduced-motion:reduce){.or-step.now,.or-step.now i,.or-step.now i::after{animation:none}.or-step.now i{box-shadow:0 0 0 1.5px var(--g),0 0 14px 4px var(--g)}}
 .or-line{flex:1;height:4px;margin:19px -12px 0;border-radius:4px;background:#e4e7ec}
 .or-line.y{background:#f2c14e}.or-line.b{background:#2f5bdc}.or-line.r{background:#d92d20}
-.or-line.y,.or-line.b,.or-line.r{height:14px;margin-top:14px;border-radius:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x;animation:orWave 2.4s linear infinite}
+.or-line.y,.or-line.b,.or-line.r{height:14px;margin-top:14px;border-radius:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x}
+.or-line.run{animation:orWave 2.4s linear infinite}
+.or-line.or-line.flat{margin-left:-16px;margin-right:-16px}
+.or-line.or-line.flat{height:4px;margin-top:19px;border-radius:4px;-webkit-mask:none;mask:none;animation:none}.or-line.flat.g{background:#3d9b4f}
 @keyframes orWave{0%{clip-path:inset(0 100% 0 0)}80%,100%{clip-path:inset(0 0 0 0)}}
 .or-msg{margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:600;line-height:1.55;text-align:center}
 .or-msg.hold{background:#fff4dc;color:#92500a}.or-msg.proc{background:#e8f0ff;color:#1f47b8}.or-msg.done{background:#e3f9ec;color:#067647}
@@ -4611,9 +4614,9 @@ setInterval(fetchFreshAccountConfig, 15000);
      const st=(c,p,t)=>'<div class="or-step '+c+(c===cur?' now':'')+'"><i>'+sv(p)+'</i>'+t+'</div>';
     return '<div class="or-steps">'
       +st('hold','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','On Hold')
-      +'<span class="or-line '+(proc?'y':'')+'"></span>'
+      +'<span class="or-line y'+(done?' flat':proc?'':' run')+'"></span>'
       +st(proc?'proc':'','<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','Processing')
-      +'<span class="or-line '+(done?'b':fail?'r':'')+'"></span>'
+      +'<span class="or-line '+(done?'g flat':fail?'r run':proc?'b run':'')+'"></span>'
       +(fail?st('fail','<path d="M6 6l12 12M18 6 6 18"/>','Cancelled'):st(done?'done':'','<path d="M5 12l5 5 9-10"/>','Completed'))
       +'</div>'
       +(fail?'':'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেস করা হবে।')+'</p>');
