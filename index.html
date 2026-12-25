@@ -4614,9 +4614,9 @@ setInterval(fetchFreshAccountConfig, 15000);
      const st=(c,p,t)=>'<div class="or-step '+c+(c===cur?' now':'')+'"><i>'+sv(p)+'</i>'+t+'</div>';
     return '<div class="or-steps">'
       +st('hold','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','On Hold')
-      +'<span class="or-line y'+(done?' flat':proc?'':' run')+'"></span>'
+      +'<span class="or-line y'+(proc?' flat':' run')+'"></span>'
       +st(proc?'proc':'','<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','Processing')
-      +'<span class="or-line '+(done?'g flat':fail?'r run':proc?'b run':'')+'"></span>'
+      +'<span class="or-line '+(done?'g flat':fail?'r flat':proc?'b run':'')+'"></span>'
       +(fail?st('fail','<path d="M6 6l12 12M18 6 6 18"/>','Cancelled'):st(done?'done':'','<path d="M5 12l5 5 9-10"/>','Completed'))
       +'</div>'
       +(fail?'':'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেস করা হবে।')+'</p>');
