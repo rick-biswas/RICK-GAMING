@@ -695,6 +695,14 @@ html,body{touch-action:pan-y pinch-zoom}
 .or-step.proc{color:#2f5bdc}.or-step.proc i{background:#2f5bdc;color:#fff;box-shadow:0 0 0 1.5px #2f5bdc}
 .or-step.done{color:#067647}.or-step.done i{background:#12a150;color:#fff;box-shadow:0 0 0 1.5px #12a150}
 .or-step.fail{color:#b42318}.or-step.fail i{background:#d92d20;color:#fff;box-shadow:0 0 0 1.5px #d92d20}
+.or-step.now{font-size:13px;animation:orText 1.1s ease-in-out infinite}
+.or-step.now i{position:relative;animation:orGlow 1.1s ease-in-out infinite}
+.or-step.now i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2.5px solid var(--g);animation:orRing 1.1s ease-out infinite;pointer-events:none}
+.or-step.hold{--g:#f5b301}.or-step.proc{--g:#3b6cff}.or-step.done{--g:#14c35e}.or-step.fail{--g:#f0382b}
+@keyframes orGlow{0%,100%{box-shadow:0 0 0 1.5px var(--g),0 0 4px 0 var(--g)}50%{box-shadow:0 0 0 1.5px var(--g),0 0 20px 7px var(--g)}}
+@keyframes orRing{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.5);opacity:0}}
+@keyframes orText{0%,100%{text-shadow:none;opacity:.75}50%{text-shadow:0 0 9px var(--g);opacity:1}}
+@media (prefers-reduced-motion:reduce){.or-step.now,.or-step.now i,.or-step.now i::after{animation:none}.or-step.now i{box-shadow:0 0 0 1.5px var(--g),0 0 14px 4px var(--g)}}
 .or-line{flex:1;height:4px;margin:19px -12px 0;border-radius:4px;background:#e4e7ec}
 .or-line.y{background:#f2c14e}.or-line.b{background:#2f5bdc}.or-line.r{background:#d92d20}
 .or-line.y,.or-line.b,.or-line.r{height:14px;margin-top:14px;border-radius:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x;animation:orWave 2.4s linear infinite}
@@ -4599,7 +4607,8 @@ setInterval(fetchFreshAccountConfig, 15000);
    function orSteps(o){
     const done=o.status==='Completed',fail=o.status==='Cancelled',proc=done||fail||!!o.seen||/process/i.test(o.status);
     const sv=p=>'<svg viewBox="0 0 24 24">'+p+'</svg>';
-    const st=(c,p,t)=>'<div class="or-step '+c+'"><i>'+sv(p)+'</i>'+t+'</div>';
+    const cur=fail?'fail':done?'done':proc?'proc':'hold';
+     const st=(c,p,t)=>'<div class="or-step '+c+(c===cur?' now':'')+'"><i>'+sv(p)+'</i>'+t+'</div>';
     return '<div class="or-steps">'
       +st('hold','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','On Hold')
       +'<span class="or-line '+(proc?'y':'')+'"></span>'
@@ -4609,8 +4618,8 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'</div>'
       +(fail?'':'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেস করা হবে।')+'</p>');
   }
-/* Completed হওয়ার ১ মিনিট পর সাধারণ কার্ড */
-  let doneTimer;
+/* Completed বা Cancelled হওয়ার ১ মিনিট পর সাধারণ কার্ড */
+  let doneTimer,nextAt=0;
   function doneLeft(o){
     const d=String(o.updatedDate||'').split('/'),t=String(o.updatedTime||'').match(/(\d+):(\d+):(\d+)\s*([AP])M/i);
     if(d.length!==3||!t)return 0;
@@ -4619,14 +4628,15 @@ setInterval(fetchFreshAccountConfig, 15000);
     return Math.abs(age)<60000?60000-age:0;
   }
   function orHead(o){
-    const left=o.status==='Completed'?doneLeft(o):0;
-    if(o.status!=='Completed'||left>0){
-      if(left>0){clearTimeout(doneTimer);doneTimer=setTimeout(render,left+200)}
+    const end=o.status==='Completed'||o.status==='Cancelled';
+    const left=end?doneLeft(o):0;
+    if(!end||left>0){
+      if(left>0&&(!nextAt||Date.now()+left<nextAt)){nextAt=Date.now()+left;clearTimeout(doneTimer);doneTimer=setTimeout(render,left+200)}
       return orSteps(o);
     }
-    return '<div class="or-hd"><span class="or-ico">▣</span><div class="or-id">Order #'+esc(o.id)+'</div><span class="or-st">Completed</span></div>';
+    return '<div class="or-hd"><span class="or-ico">▣</span><div class="or-id">Order #'+esc(o.id)+'</div><span class="or-st'+(o.status==='Cancelled'?' cancelled':'')+'">'+o.status+'</span></div>';
   }
-  function render(){const list=$('orList'),empty=$('orEmpty');if(!list||!empty)return;const arr=read().slice().reverse();list.innerHTML='';empty.style.display=arr.length?'none':'flex';arr.forEach(o=>{const d=new Date(o.createdAt),date=d.toLocaleDateString('en-GB'),time=d.toLocaleTimeString('en-US');const el=document.createElement('article');el.className='or-card';const cls=o.status==='Pending'?'pending':(o.status==='Cancelled'?'cancelled':'');const nm=o.name?esc(o.name):((rgGameUid(o)&&(!tried[o.id]||pending[rgGameUid(o)]))?'…':'');el.innerHTML=`${orHead(o)}<div class="or-dates"><div class="or-dt"><span class="di">▦</span><div><small>Order Date</small><b>${date}</b><span>${time}</span></div></div><div class="or-dt"><span class="di">↻</span><div><small>Updated</small><b>${esc(o.updatedDate||date)}</b><span>${esc(o.updatedTime||time)}</span></div></div></div><div class="or-rows"><div class="or-row"><span>Package</span><b>${esc(o.package)}</b></div><div class="or-row"><span>Total Price</span><b>৳${Number(o.price).toFixed(2)}</b></div><div class="or-row or-pid${String(o.uid).indexOf('@')>0?' rg-mail':''}"><span>${o.fields&&o.fields[0]&&!/আইডি কোড|Player ID/i.test(o.fields[0].l)?esc(o.fields[0].l):'Player ID'}</span><b class="pid">${o.fields&&o.fields[0]&&o.fields[0].t==='password'?'••••••':esc(o.fields&&o.fields[0]?o.fields[0].v:o.uid)}</b><b class="pnm">${nm}</b></div>${(o.fields||[]).slice(1).map(f=>`<div class="or-row${String(f.v).indexOf('@')>0?' rg-mail':''}"><span>${esc(f.l)}</span><b${/^\+?\d{6,15}$/.test(f.v)?' class="num"':''}>${f.t==='password'?'••••••':esc(f.v||'-')}</b></div>`).join('')}<div class="or-row"><span>Payment</span><b>${esc(o.method)} · ${esc(o.trx)}</b></div></div>${o.note?`<div class="or-note"><b>💬 RICK-GAMING-TOP-UP-MY-ORDERS</b><p>${esc(o.note)}</p></div>`:''}`;list.appendChild(el)});arr.slice(0,10).forEach(o=>{const g=rgGameUid(o);if(!o.name&&g&&!tried[o.id]){tried[o.id]=1;attachName(o.id,g)}});}
+  function render(){const list=$('orList'),empty=$('orEmpty');if(!list||!empty)return;const arr=read().slice().reverse();clearTimeout(doneTimer);nextAt=0;list.innerHTML='';empty.style.display=arr.length?'none':'flex';arr.forEach(o=>{const d=new Date(o.createdAt),date=d.toLocaleDateString('en-GB'),time=d.toLocaleTimeString('en-US');const el=document.createElement('article');el.className='or-card';const cls=o.status==='Pending'?'pending':(o.status==='Cancelled'?'cancelled':'');const nm=o.name?esc(o.name):((rgGameUid(o)&&(!tried[o.id]||pending[rgGameUid(o)]))?'…':'');el.innerHTML=`${orHead(o)}<div class="or-dates"><div class="or-dt"><span class="di">▦</span><div><small>Order Date</small><b>${date}</b><span>${time}</span></div></div><div class="or-dt"><span class="di">↻</span><div><small>Updated</small><b>${esc(o.updatedDate||date)}</b><span>${esc(o.updatedTime||time)}</span></div></div></div><div class="or-rows"><div class="or-row"><span>Package</span><b>${esc(o.package)}</b></div><div class="or-row"><span>Total Price</span><b>৳${Number(o.price).toFixed(2)}</b></div><div class="or-row or-pid${String(o.uid).indexOf('@')>0?' rg-mail':''}"><span>${o.fields&&o.fields[0]&&!/আইডি কোড|Player ID/i.test(o.fields[0].l)?esc(o.fields[0].l):'Player ID'}</span><b class="pid">${o.fields&&o.fields[0]&&o.fields[0].t==='password'?'••••••':esc(o.fields&&o.fields[0]?o.fields[0].v:o.uid)}</b><b class="pnm">${nm}</b></div>${(o.fields||[]).slice(1).map(f=>`<div class="or-row${String(f.v).indexOf('@')>0?' rg-mail':''}"><span>${esc(f.l)}</span><b${/^\+?\d{6,15}$/.test(f.v)?' class="num"':''}>${f.t==='password'?'••••••':esc(f.v||'-')}</b></div>`).join('')}<div class="or-row"><span>Payment</span><b>${esc(o.method)} · ${esc(o.trx)}</b></div></div>${o.note?`<div class="or-note"><b>💬 RICK-GAMING-TOP-UP-MY-ORDERS</b><p>${esc(o.note)}</p></div>`:''}`;list.appendChild(el)});arr.slice(0,10).forEach(o=>{const g=rgGameUid(o);if(!o.name&&g&&!tried[o.id]){tried[o.id]=1;attachName(o.id,g)}});}
  window.renderOrders=render;
  window.rgOpenPay=function(o){if(window.rgCheckout)return window.rgCheckout({package:o.package,price:o.price,uid:o.uid,fields:o.fields,viewId:'cxView'});current={package:o.package,price:o.price,viewId:'cxView',fields:o.fields,uid:o.uid};$('rgSummary').textContent=o.package+' — ৳'+o.price;$('rgUid').style.display='none';var lb=document.querySelector('label[for="rgUid"]');if(lb)lb.style.display='none';$('rgTrx').value='';$('rgPayModal').classList.add('show');};
  document.addEventListener('click',function(e){const b=e.target.closest('a[id$="Buy"],button[id$="Buy"],#buyBtn');if(!b)return;const id=b.id.replace(/Buy$/,'');const view=b.closest('main');if(!view)return;e.preventDefault();e.stopImmediatePropagation();const chosen=view.querySelector('.pk.on');const inp=view.querySelector('input[id$="Inp"],#uid');const pkg=chosen?.dataset.name||'Selected package';const price=Number(chosen?.dataset.price||0);if(!chosen){alert('আগে একটি প্যাকেজ সিলেক্ট করুন');return;}if(window.rgCheckout){window.rgCheckout({package:pkg,price:price,uid:((inp&&inp.value)||'').trim(),viewId:view.id});return;}current={package:pkg,price,viewId:view.id};$('rgSummary').textContent=pkg+' — ৳'+price;$('rgUid').value=inp?.value||'';$('rgUid').style.display='';{const lb=document.querySelector('label[for="rgUid"]');if(lb)lb.style.display='';}$('rgTrx').value='';$('rgPayModal').classList.add('show');},true);
