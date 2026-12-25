@@ -711,6 +711,7 @@ html,body{touch-action:pan-y pinch-zoom}
 .or-line.or-line.flat{height:4px;margin-top:19px;border-radius:4px;-webkit-mask:none;mask:none;animation:none}.or-line.flat.g{background:#3d9b4f}
 @keyframes orWave{0%{clip-path:inset(0 100% 0 0)}80%,100%{clip-path:inset(0 0 0 0)}}
 .or-msg{margin:10px 0 0;padding:10px 12px;border-radius:12px;font-size:13.5px;font-weight:600;line-height:1.55;text-align:center}
+.or-msg.fail{background:#fee4e2;color:#b42318}
 .or-msg.hold{background:#fff4dc;color:#92500a}.or-msg.proc{background:#e8f0ff;color:#1f47b8}.or-msg.done{background:#e3f9ec;color:#067647}
 .or-dates{display:grid;grid-template-columns:1fr 1fr;margin-top:14px}
 .or-dt{display:flex;align-items:center;gap:10px;min-width:0}
@@ -2955,8 +2956,8 @@ footer .dl.dl-photo .rs-s{position:relative;flex:0 0 100%;height:100%}
       RG.fb('GET','orders/'+encodeURIComponent(o.id)).then(function(s){
         if(s&&s.status!=='Pending')patchLocal(o.id,function(x){var r=RG.redact(x.fields);if(!r)return false;x.fields=r;return true});
         if(!s){if(!o.synced)RG.sendOrder(o);return}
-        if(s.status!==o.status||(s.note||'')!==(o.note||'')||!!s.seen!==!!o.seen){
-          var ch=patchLocal(o.id,function(x){x.status=s.status;x.updatedDate=s.updatedDate;x.updatedTime=s.updatedTime;if(s.seen)x.seen=1;if(s.note)x.note=s.note;else delete x.note;x.synced=1;return true});
+        if(s.status!==o.status||(s.note||'')!==(o.note||'')||!!s.seen!==!!o.seen||!!s.fake!==!!o.fake){
+          var ch=patchLocal(o.id,function(x){x.status=s.status;if(s.fake)x.fake=1;else delete x.fake;x.updatedDate=s.updatedDate;x.updatedTime=s.updatedTime;if(s.seen)x.seen=1;if(s.note)x.note=s.note;else delete x.note;x.synced=1;return true});
           if(ch&&window.renderOrders)window.renderOrders();
         }else if(!o.synced)patchLocal(o.id,function(x){x.synced=1;return true});
       }).catch(function(){});
@@ -4619,7 +4620,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'<span class="or-line '+(done?'g flat':fail?'r flat':proc?'b run':'')+'"></span>'
       +(fail?st('fail','<path d="M6 6l12 12M18 6 6 18"/>','Cancelled'):st(done?'done':'','<path d="M5 12l5 5 9-10"/>','Completed'))
       +'</div>'
-      +(fail?'':'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেস করা হবে।')+'</p>');
+      +(fail?(!o.fake?'':'<p class="or-msg fail">আপনার অর্ডার বাতিল করা হয়েছে। কারণ আপনি ভুল ও ভুয়া ট্রানজেকশন আইডি দিয়েছেন। টাকা না পাঠিয়ে অর্ডার করা RICK GAMING TOP UP-এর নিয়মবিরোধী। পুনরায় একই কাজ করলে আপনার অ্যাকাউন্ট এবং Player ID আমাদের সাইট থেকে স্থায়ীভাবে ব্লক করে দেওয়া হবে।</p>'):'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেস করা হবে।')+'</p>');
   }
 /* Completed বা Cancelled হওয়ার ১ মিনিট পর সাধারণ কার্ড */
   let doneTimer,nextAt=0;
@@ -4977,6 +4978,7 @@ setInterval(fetchFreshAccountConfig, 15000);
         +'<div class="ad-row"><span>তারিখ</span><b>'+fmt(x.createdAt)+'</b></div><div class="ad-note"><label class="ad-field" style="display:block;margin:12px 0 6px;font-weight:800;font-size:13px">💬 কাস্টমারকে মেসেজ / কারণ (অর্ডার পেজে দেখাবে)</label><textarea class="ad-search" rows="2" data-note="'+esc(x.id)+'" placeholder="যেমন: টাকা পাইনি / ভুল UID / পরে চেষ্টা করুন…">'+esc(S.draft&&S.draft[x.id]!==undefined?S.draft[x.id]:(x.note||''))+'</textarea><button class="ad-btn pri" style="margin-top:8px" data-notesave="'+esc(x.id)+'">💾 মেসেজ সেভ</button></div><div class="ad-acts">'
         +(x.status!=='Completed'?'<button class="ad-btn ok" data-act="Completed" data-id="'+esc(x.id)+'">✓ Complete</button>':'')
         +(x.status!=='Cancelled'?'<button class="ad-btn no" data-act="Cancelled" data-id="'+esc(x.id)+'">✕ Cancel</button>':'')
+        +(x.method!=='Wallet Pay'&&!(x.status==='Cancelled'&&x.fake)?'<button class="ad-btn no" data-act="Fake" data-id="'+esc(x.id)+'">⚠ ভুয়া TrxID</button>':'')
         +(x.status!=='Pending'?'<button class="ad-btn wa" data-act="Pending" data-id="'+esc(x.id)+'">↺ Pending</button>':'')
         +'<button class="ad-btn gh" data-copy="'+esc(x.uid)+'">UID কপি</button><button class="ad-btn gh" data-copy="'+esc(x.trx)+'">TrxID কপি</button>'
         +'<button class="ad-btn gh" data-act="del" data-id="'+esc(x.id)+'">🗑 মুছুন</button></div></div>';
@@ -5405,8 +5407,10 @@ setInterval(fetchFreshAccountConfig, 15000);
   function act(a,id){
     var i=S.orders.findIndex(function(x){return x.id===id});if(i<0)return;
     var d=new Date(),ds=d.toLocaleDateString('en-GB'),ts=d.toLocaleTimeString('en-US');
+    var fake=a==='Fake';
+    if(fake){if(!confirm('Order #'+id+' ভুয়া TrxID বলে বাতিল করবেন?'))return;a='Cancelled'}
     if(a==='del'&&!confirm('Order #'+id+' মুছে ফেলবেন?'))return;
-    var patch={status:a,updatedDate:ds,updatedTime:ts},hasNote=false,nv='';
+    var patch={status:a,updatedDate:ds,updatedTime:ts,fake:fake||null},hasNote=false,nv='';
     if(a!=='del'){var ta=root.querySelector('textarea[data-note="'+id.replace(/"/g,'')+'"]');if(ta){hasNote=true;nv=ta.value.trim();patch.note=nv}}
     var rd=(a==='Completed'||a==='Cancelled')?RG.redact(S.orders[i].fields):null;if(rd)patch.fields=rd;
     var _o=S.orders[i],_uu=_o.userUid;
@@ -5418,7 +5422,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       else if(_o.userName){var rb={name:_o.userName,package:_o.package,price:_o.price,status:a,at:{'.sv':'timestamp'}};if(_o.userPhoto)rb.photo=_o.userPhoto;afb('PATCH',rp,rb).catch(function(){});}
       if(rd)S.orders[i].fields=rd;
       if(a==='del'){S.orders.splice(i,1);toast('অর্ডার মুছে গেছে')}
-      else{S.orders[i].status=a;S.orders[i].updatedDate=ds;S.orders[i].updatedTime=ts;if(hasNote){if(nv)S.orders[i].note=nv;else delete S.orders[i].note;if(S.draft)delete S.draft[id]}toast('Order #'+id+' → '+a)}
+      else{S.orders[i].status=a;if(fake)S.orders[i].fake=true;else delete S.orders[i].fake;S.orders[i].updatedDate=ds;S.orders[i].updatedTime=ts;if(hasNote){if(nv)S.orders[i].note=nv;else delete S.orders[i].note;if(S.draft)delete S.draft[id]}toast('Order #'+id+' → '+a)}
       S.sig=sig();render();
     }).catch(function(e){toast(errMsg(e))});
   }
