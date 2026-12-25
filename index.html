@@ -4493,6 +4493,13 @@ setInterval(fetchFreshAccountConfig, 15000);
       var tr=document.createElement('tr');
       tr.innerHTML='<td>'+esc(t.number)+'</td><td>৳'+amt+'</td><td><span class="tr-st '+cls+'">'+esc(st)+'</span></td>';
       body.appendChild(tr);
+      /* Cancelled হলে ২৪ ঘন্টা বার্তা */
+      var d=String(t.updatedDate||'').split('/'), m=String(t.updatedTime||'').match(/(\d+):(\d+):(\d+)\s*([AP])M/i);
+      if(st==='Cancelled'&&d.length===3&&m&&Math.abs(Date.now()-new Date(+d[2],d[1]-1,+d[0],(m[1]%12)+(/p/i.test(m[4])?12:0),+m[2],+m[3]))<86400000){
+        var x=document.createElement('tr');
+        x.innerHTML='<td colspan="3"><p class="or-msg fail" style="margin:0">আপনার অর্ডার বাতিল করা হয়েছে। কারণ আপনি ভুল ও ভুয়া ট্রানজেকশন আইডি দিয়েছেন। টাকা না পাঠিয়ে অর্ডার করা RICK GAMING TOP UP-এর নিয়মবিরোধী। পুনরায় একই কাজ করলে আপনার অ্যাকাউন্ট এবং Player ID আমাদের সাইট থেকে স্থায়ীভাবে ব্লক করে দেওয়া হবে।</p></td>';
+        body.appendChild(x);
+      }
     });
     total.textContent='৳'+sum;
   };
@@ -4629,7 +4636,8 @@ setInterval(fetchFreshAccountConfig, 15000);
     if(d.length!==3||!t)return 0;
     const at=new Date(+d[2],d[1]-1,+d[0],(t[1]%12)+(/p/i.test(t[4])?12:0),+t[2],+t[3]).getTime();
     const age=Date.now()-at;
-    return Math.abs(age)<60000?60000-age:0;
+    const keep=o.status==='Cancelled'?86400000:60000; /* Cancelled ২৪ ঘন্টা, Completed ১ মিনিট */
+    return Math.abs(age)<keep?keep-age:0;
   }
   function orHead(o){
     const end=o.status==='Completed'||o.status==='Cancelled';
@@ -6196,7 +6204,7 @@ setInterval(fetchFreshAccountConfig, 15000);
   function paintTx(list){
     if(!window.renderTransactions)return;
     list=list.slice().sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt)});
-    window.renderTransactions(list.map(function(r){return {number:r.trx,amount:Number(r.amount)||0,status:r.status||'Pending'}}));
+    window.renderTransactions(list.map(function(r){return {number:r.trx,amount:Number(r.amount)||0,status:r.status||'Pending',updatedDate:r.updatedDate,updatedTime:r.updatedTime}}));
   }
   function loadTx(){
     var u=user();
