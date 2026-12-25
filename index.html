@@ -4627,7 +4627,7 @@ setInterval(fetchFreshAccountConfig, 15000);
       +'<span class="or-line '+(done?'g flat':fail?'r flat':proc?'b run':'')+'"></span>'
       +(fail?st('fail','<path d="M6 6l12 12M18 6 6 18"/>','Cancelled'):st(done?'done':'','<path d="M5 12l5 5 9-10"/>','Completed'))
       +'</div>'
-      +(fail?(!o.fake?'':'<p class="or-msg fail">আপনার অর্ডার বাতিল করা হয়েছে। কারণ আপনি ভুল ও ভুয়া ট্রানজেকশন আইডি দিয়েছেন। টাকা না পাঠিয়ে অর্ডার করা RICK GAMING TOP UP-এর নিয়মবিরোধী। পুনরায় একই কাজ করলে আপনার অ্যাকাউন্ট এবং Player ID আমাদের সাইট থেকে স্থায়ীভাবে ব্লক করে দেওয়া হবে।</p>'):'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেস করা হবে।')+'</p>');
+      +(fail?(o.method==='Wallet Pay'?'':'<p class="or-msg fail">আপনার অর্ডার বাতিল করা হয়েছে। কারণ আপনি ভুল ও ভুয়া ট্রানজেকশন আইডি দিয়েছেন। টাকা না পাঠিয়ে অর্ডার করা RICK GAMING TOP UP-এর নিয়মবিরোধী। পুনরায় একই কাজ করলে আপনার অ্যাকাউন্ট এবং Player ID আমাদের সাইট থেকে স্থায়ীভাবে ব্লক করে দেওয়া হবে।</p>'):'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেস করা হবে।')+'</p>');
   }
 /* Completed বা Cancelled হওয়ার ১ মিনিট পর সাধারণ কার্ড */
   let doneTimer,nextAt=0;
@@ -4986,7 +4986,6 @@ setInterval(fetchFreshAccountConfig, 15000);
         +'<div class="ad-row"><span>তারিখ</span><b>'+fmt(x.createdAt)+'</b></div><div class="ad-note"><label class="ad-field" style="display:block;margin:12px 0 6px;font-weight:800;font-size:13px">💬 কাস্টমারকে মেসেজ / কারণ (অর্ডার পেজে দেখাবে)</label><textarea class="ad-search" rows="2" data-note="'+esc(x.id)+'" placeholder="যেমন: টাকা পাইনি / ভুল UID / পরে চেষ্টা করুন…">'+esc(S.draft&&S.draft[x.id]!==undefined?S.draft[x.id]:(x.note||''))+'</textarea><button class="ad-btn pri" style="margin-top:8px" data-notesave="'+esc(x.id)+'">💾 মেসেজ সেভ</button></div><div class="ad-acts">'
         +(x.status!=='Completed'?'<button class="ad-btn ok" data-act="Completed" data-id="'+esc(x.id)+'">✓ Complete</button>':'')
         +(x.status!=='Cancelled'?'<button class="ad-btn no" data-act="Cancelled" data-id="'+esc(x.id)+'">✕ Cancel</button>':'')
-        +(x.method!=='Wallet Pay'&&!(x.status==='Cancelled'&&x.fake)?'<button class="ad-btn no" data-act="Fake" data-id="'+esc(x.id)+'">⚠ ভুয়া TrxID</button>':'')
         +(x.status!=='Pending'?'<button class="ad-btn wa" data-act="Pending" data-id="'+esc(x.id)+'">↺ Pending</button>':'')
         +'<button class="ad-btn gh" data-copy="'+esc(x.uid)+'">UID কপি</button><button class="ad-btn gh" data-copy="'+esc(x.trx)+'">TrxID কপি</button>'
         +'<button class="ad-btn gh" data-act="del" data-id="'+esc(x.id)+'">🗑 মুছুন</button></div></div>';
