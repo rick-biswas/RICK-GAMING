@@ -707,6 +707,11 @@ html,body{touch-action:pan-y pinch-zoom}
 .or-line.y{background:#eea300}.or-line.b{background:#2f5bdc}.or-line.r{background:#d92d20}
 .or-line.y,.or-line.b,.or-line.r{height:14px;margin-top:14px;border-radius:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M0 7H3L6 3L10 11L14 2L18 12L22 4L25 9L27 7H30' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") left center/30px 14px repeat-x}
 .or-line.run{animation:orWave 2.4s linear infinite}
+/* চলন্ত হলুদ আর নীল দাগ একই ভাবে জ্বলবে */
+.or-glow{flex:1;display:flex;align-items:flex-start;min-width:0;animation:orLineGlow 1.1s ease-in-out infinite}
+.or-glow.y{--g:#f59700}.or-glow.b{--g:#3b6cff}
+.or-glow .or-line.y{background:#ef9400}
+@keyframes orLineGlow{0%,100%{filter:drop-shadow(0 0 1px var(--g))}50%{filter:drop-shadow(0 0 4px var(--g)) drop-shadow(0 0 8px var(--g))}}
 /* হলুদ আলো নীলের সমান গাঢ় */
 .or-step.hold.now{--g:#f59700}.or-step.hold.now i{animation-name:orGlowY}
 @keyframes orGlowY{0%,100%{box-shadow:0 0 0 1.5px var(--g),0 0 4px 0 var(--g),0 0 4px 0 var(--g)}50%{box-shadow:0 0 0 1.5px var(--g),0 0 20px 7px var(--g),0 0 20px 7px var(--g)}}
@@ -4625,9 +4630,9 @@ setInterval(fetchFreshAccountConfig, 15000);
      const st=(c,p,t)=>'<div class="or-step '+c+(c===cur?' now':'')+'"><i>'+sv(p)+'</i>'+t+'</div>';
     return '<div class="or-steps">'
       +st('hold','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>','On Hold')
-      +'<span class="or-line y'+(proc?' flat':' run')+'"></span>'
+      +(proc?'<span class="or-line y flat"></span>':'<span class="or-glow y"><span class="or-line y run"></span></span>')
       +st(proc?'proc':'','<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>','Processing')
-      +'<span class="or-line '+(done?'g flat':fail?'r flat':proc?'b run':'')+'"></span>'
+      +(proc&&!done&&!fail?'<span class="or-glow b"><span class="or-line b run"></span></span>':'<span class="or-line '+(done?'g flat':fail?'r flat':'')+'"></span>')
       +(fail?st('fail','<path d="M6 6l12 12M18 6 6 18"/>','Cancelled'):st(done?'done':'','<path d="M5 12l5 5 9-10"/>','Completed'))
       +'</div>'
       +(fail?(o.method==='Wallet Pay'?'':'<p class="or-msg fail">আপনার অর্ডার বাতিল করা হয়েছে। কারণ আপনি ভুল ও ভুয়া ট্রানজেকশন আইডি দিয়েছেন। টাকা না পাঠিয়ে অর্ডার করা RICK GAMING TOP UP-এর নিয়মবিরোধী। পুনরায় একই কাজ করলে আপনার অ্যাকাউন্ট এবং Player ID আমাদের সাইট থেকে স্থায়ীভাবে ব্লক করে দেওয়া হবে।</p>'):'<p class="or-msg '+(done?'done':proc?'proc':'hold')+'">'+(done?'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে।':proc?'আপনার অর্ডারটি প্রসেসিং চলছে। খুব শীঘ্রই ডেলিভারি পেয়ে যাবেন।':'আপনার অর্ডারটি আমরা পেয়েছি। সঠিকভাবে টাকা পাঠিয়ে থাকলে, কিছুক্ষণের মধ্যেই অর্ডারটি প্রসেসিং করা হবে।')+'</p>');
