@@ -34,7 +34,8 @@
     "10120 Diamond": 6490,
     "15180 Diamond": 9710,
     "20240 Diamond": 12980,
-    "25300 Diamond": 15900
+    "25300 Diamond": 15900,
+    "29400 Diamond": 16050
   },
   "WEEKLY MONTHLY": {
     "1X WEEKLY": 158,
@@ -105,6 +106,7 @@
   },
   "INDONESIA": {
     "50 Diamond (Indo)": 65,
+    "5 Diamond (Indo)": 13,
     "70 Diamond (Indo)": 90,
     "100 Diamond (Indo)": 130,
     "140 Diamond (Indo)": 180,
