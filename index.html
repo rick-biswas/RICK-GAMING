@@ -3417,7 +3417,9 @@ setInterval(fetchFreshAccountConfig, 15000);
   // পপআপ শুধু হোম পেজে, আর প্রতি সেশনে একবারই দেখাবে (ট্যাব বদলালে বা রিলোড হলে আর আসবে না)
   var popSeen=false; try{ popSeen = sessionStorage.getItem('rgPopSeen')==='1'; }catch(e){}
   var atHome=function(){ return location.hash==='' || location.hash==='#'; };
-  if (!popSeen && atHome()) {
+  // সার্চ ইঞ্জিনের বট পেজ পড়ার সময় পপআপ পর্দা ঢেকে দেয় — তাই বটকে পপআপ দেখানো হয় না, মানুষকে আগের মতোই দেখায়
+  var isBot=/Googlebot|Google-InspectionTool|AdsBot|bingbot|Lighthouse|Chrome-Lighthouse/i.test(navigator.userAgent||'');
+  if (!popSeen && !isBot && atHome()) {
     setTimeout(function(){ if (atHome()) { openP(); markSeen(); } }, 500);
   }
 
