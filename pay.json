@@ -1,7 +1,7 @@
 {
   "_help": "এই ফাইল GitHub-এ এডিট করে Commit করলেই সাইটে বদলে যাবে (১-২ মিনিট লাগতে পারে)। index.html ছোঁয়ার দরকার নেই। শুধু \"...\" এর ভেতরের লেখা/সংখ্যা বদলান, কমা ও কোটেশন চিহ্ন ঠিক রাখুন।",
 
-  "cashOutOn": true,
+  "cashOutOn": false,
   "_cashOutOn": "true = বড় টাকায় Cash Out দেখাবে। false লিখলে Cash Out পুরো বন্ধ, সবসময় Send Money।",
 
   "orderLimit": 158,
