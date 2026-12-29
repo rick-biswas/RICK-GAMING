@@ -4,7 +4,7 @@
   "cashOutOn": true,
   "_cashOutOn": "true = বড় টাকায় Cash Out দেখাবে। false লিখলে Cash Out পুরো বন্ধ, সবসময় Send Money।",
 
-  "orderLimit": 150,
+  "orderLimit": 100,
   "addMoneyLimit": 150,
   "_limit": "orderLimit = অর্ডারের সীমা, addMoneyLimit = Add Money-র সীমা। এই টাকার বেশি হলে Cash Out, সমান বা কম হলে Send Money। দুটো আলাদাভাবে কমানো-বাড়ানো যায়।",
 
@@ -22,7 +22,7 @@
   },
 
   "cashOut": {
-    "on": 3,
+    "on": 2,
     "label": "ক্যাশ আউট নির্বাচন করুন",
     "listText": "Cash Out",
     "step": "\"Cash Out\" -এ ক্লিক করুন।",
