@@ -22,7 +22,7 @@
   },
 
   "cashOut": {
-    "on": 2,
+    "on": 3,
     "label": "ক্যাশ আউট নির্বাচন করুন",
     "listText": "Cash Out",
     "step": "\"Cash Out\" -এ ক্লিক করুন।",
